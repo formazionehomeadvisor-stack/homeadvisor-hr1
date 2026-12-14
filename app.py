@@ -1,63 +1,150 @@
-
 import os
-from flask import Flask, render_template_string
-from supabase import create_client
+from flask import Flask, render_template_string, jsonify
 
 app = Flask(__name__)
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+HTML = r"""
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Advisor HR</title>
+<style>
+:root{--blue:#173f70;--orange:#f28c28;--bg:#f3f5f9;--ink:#172334;--muted:#6b7788;--line:#e4e9f0;--white:#fff;--green:#16865b;--red:#c94c4c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink)}
+header{background:var(--blue);color:white;padding:22px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand h1{font-size:clamp(22px,3vw,30px);margin:0;font-weight:800;letter-spacing:.3px}.brand p{margin:6px 0 0;color:#d9e6f4}
+.header-right{font-size:13px;color:#d9e6f4}
+.shell{max-width:1440px;margin:auto;padding:22px clamp(12px,3vw,36px) 48px}
+nav{display:flex;gap:8px;overflow:auto;padding:4px 0 18px}
+nav button{border:1px solid var(--line);background:white;color:var(--muted);border-radius:9px;padding:11px 15px;font-weight:700;white-space:nowrap;cursor:pointer}
+nav button.active{background:var(--blue);color:white;border-color:var(--blue)}
+.page-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+h2{font-size:22px;margin:0}.sub{color:var(--muted);font-size:14px;margin-top:5px}
+.btn{border:0;border-radius:8px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+.btn.orange{background:var(--orange)}.btn.light{background:#edf2f8;color:var(--blue)}.btn.danger{background:#fff0f0;color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 2px 8px #18375a08}
+.kpi-label{font-size:13px;color:var(--muted)}.kpi{font-size:29px;font-weight:800;margin-top:7px}.kpi-note{font-size:12px;color:var(--muted);margin-top:5px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;margin-top:16px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.panel h3{margin:0;font-size:17px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d8e0ea;border-radius:8px;background:white;font:inherit;color:var(--ink)}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field{margin-bottom:12px}.wide{grid-column:1/-1}
+.search{max-width:300px}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.table-wrap{overflow:auto}.pill{display:inline-block;padding:5px 8px;border-radius:99px;background:#edf2f8;color:var(--blue);font-size:11px;font-weight:700}.pill.green{background:#e8f6ef;color:var(--green)}.pill.orange{background:#fff2e4;color:#a95a0b}.pill.red{background:#fff0f0;color:var(--red)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.small{padding:7px 9px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.view{display:none}.view.active{display:block}
+.modal{display:none;position:fixed;inset:0;background:#101b2c88;z-index:5;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
+.modal-box{background:white;border-radius:14px;padding:22px;width:min(760px,100%);max-height:92vh;overflow:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h3{margin:0}.close{border:0;background:#edf2f8;border-radius:8px;padding:8px 11px;cursor:pointer}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){header{padding:18px 16px}.shell{padding:14px 12px 36px}.grid{gap:9px}.card{padding:14px}.kpi{font-size:24px}.form-grid{grid-template-columns:1fr}.page-title{align-items:flex-start}.search{max-width:none;width:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand"><h1>HOME ADVISOR HR</h1><p>Gestione Risorse Umane</p></div><div class="header-right">Area aziendale · Versione operativa iniziale</div></header>
+<div class="shell">
+<nav>
+<button class="active" data-view="dashboard">Dashboard</button>
+<button data-view="employees">Dipendenti</button>
+<button data-view="contracts">Contratti</button>
+<button data-view="leave">Ferie e permessi</button>
+<button data-view="documents">Documenti</button>
+</nav>
+<section id="dashboard" class="view active">
+<div class="page-title"><div><h2>Dashboard aziendale</h2><div class="sub">Panoramica delle risorse e delle attività HR</div></div><button class="btn orange" onclick="openEmployee()">+ Nuovo dipendente</button></div>
+<div class="grid">
+<div class="card"><div class="kpi-label">Dipendenti registrati</div><div class="kpi" id="kEmployees">0</div><div class="kpi-note">Anagrafica aziendale</div></div>
+<div class="card"><div class="kpi-label">Contratti attivi</div><div class="kpi" id="kContracts">0</div><div class="kpi-note">Rapporti in essere</div></div>
+<div class="card"><div class="kpi-label">Richieste in attesa</div><div class="kpi" id="kPending">0</div><div class="kpi-note">Ferie e permessi da valutare</div></div>
+<div class="card"><div class="kpi-label">Documenti archiviati</div><div class="kpi" id="kDocs">0</div><div class="kpi-note">Registro documentale</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h3>Ultime richieste ferie e permessi</h3><button class="btn light small" onclick="showView('leave')">Apri richieste</button></div><div id="recentLeave" class="empty">Nessuna richiesta registrata.</div></div>
+<div class="panel"><div class="panel-head"><h3>Dipendenti inseriti di recente</h3><button class="btn light small" onclick="showView('employees')">Apri anagrafica</button></div><div id="recentEmployees" class="empty">Nessun dipendente registrato.</div></div>
+</section>
+<section id="employees" class="view">
+<div class="page-title"><div><h2>Anagrafica dipendenti</h2><div class="sub">Dati personali, ruolo, sede e stato lavorativo</div></div><button class="btn orange" onclick="openEmployee()">+ Aggiungi dipendente</button></div>
+<div class="panel"><div class="panel-head"><h3>Elenco dipendenti</h3><input class="search" id="employeeSearch" placeholder="Cerca nome, ruolo o sede..." oninput="renderEmployees()"></div><div class="table-wrap" id="employeeTable"></div></div>
+</section>
+<section id="contracts" class="view">
+<div class="page-title"><div><h2>Contratti di lavoro</h2><div class="sub">Inquadramento e condizioni contrattuali collegate ai dipendenti</div></div><button class="btn orange" onclick="openContract()">+ Nuovo contratto</button></div>
+<div class="panel"><div class="panel-head"><h3>Registro contratti</h3></div><div class="table-wrap" id="contractTable"></div></div>
+</section>
+<section id="leave" class="view">
+<div class="page-title"><div><h2>Ferie e permessi</h2><div class="sub">Richieste, motivazioni e stato di approvazione</div></div><button class="btn orange" onclick="openLeave()">+ Nuova richiesta</button></div>
+<div class="panel"><div class="panel-head"><h3>Registro richieste</h3></div><div class="table-wrap" id="leaveTable"></div></div>
+</section>
+<section id="documents" class="view">
+<div class="page-title"><div><h2>Archivio documentale</h2><div class="sub">Registro dei documenti associati ai dipendenti</div></div><button class="btn orange" onclick="openDocument()">+ Registra documento</button></div>
+<div class="panel"><div class="panel-head"><h3>Documenti</h3></div><div class="table-wrap" id="documentTable"></div><p class="note">Questa prima versione registra i riferimenti ai documenti. Non carica ancora file riservati sul server.</p></div>
+</section>
+<div class="footer">Home Advisor HR · Prima versione gestionale</div>
+</div>
 
-supabase = None
+<div class="modal" id="employeeModal"><div class="modal-box"><div class="modal-head"><h3 id="employeeModalTitle">Nuovo dipendente</h3><button class="close" onclick="closeModal('employeeModal')">Chiudi</button></div>
+<form id="employeeForm"><input type="hidden" id="eId"><div class="form-grid">
+<div class="field"><label>Nome *</label><input id="eName" required></div><div class="field"><label>Cognome *</label><input id="eSurname" required></div><div class="field"><label>Codice fiscale</label><input id="eTax"></div>
+<div class="field"><label>Email</label><input id="eEmail" type="email"></div><div class="field"><label>Telefono</label><input id="ePhone"></div><div class="field"><label>Sede</label><input id="eOffice" placeholder="Es. Roma"></div>
+<div class="field"><label>Ruolo</label><select id="eRole"><option>Dipendente</option><option>Consulente</option><option>Team Leader</option><option>Team Manager</option><option>Office Manager</option><option>Supervisor</option><option>HR</option><option>Direzione</option></select></div>
+<div class="field"><label>Data assunzione</label><input id="eStart" type="date"></div><div class="field"><label>Stato</label><select id="eStatus"><option>Attivo</option><option>In prova</option><option>Sospeso</option><option>Cessato</option></select></div>
+<div class="field wide"><label>Note</label><textarea id="eNotes" rows="2"></textarea></div></div><div class="actions"><button class="btn" type="submit">Salva dipendente</button><button class="btn light" type="button" onclick="closeModal('employeeModal')">Annulla</button></div></form></div></div>
 
-if SUPABASE_URL and SUPABASE_KEY:
-    supabase = create_client(
-        SUPABASE_URL,
-        SUPABASE_KEY
-    )
+<div class="modal" id="contractModal"><div class="modal-box"><div class="modal-head"><h3>Nuovo contratto</h3><button class="close" onclick="closeModal('contractModal')">Chiudi</button></div>
+<form id="contractForm"><div class="form-grid"><div class="field"><label>Dipendente *</label><select id="cEmployee" required></select></div><div class="field"><label>Tipologia</label><select id="cType"><option>Tempo indeterminato</option><option>Tempo determinato</option><option>Part-time</option><option>Collaborazione</option><option>Stage</option><option>Altro</option></select></div><div class="field"><label>CCNL / Inquadramento</label><input id="cLevel"></div><div class="field"><label>Data inizio</label><input id="cStart" type="date"></div><div class="field"><label>Data fine</label><input id="cEnd" type="date"></div><div class="field"><label>RAL (€)</label><input id="cRal" type="number" min="0" step="100"></div><div class="field"><label>Ore settimanali</label><input id="cHours" type="number" min="0" max="60"></div><div class="field"><label>Stato</label><select id="cStatus"><option>Attivo</option><option>In scadenza</option><option>Concluso</option></select></div></div><div class="actions"><button class="btn" type="submit">Salva contratto</button></div></form></div></div>
 
-@app.route("/")
+<div class="modal" id="leaveModal"><div class="modal-box"><div class="modal-head"><h3>Nuova richiesta</h3><button class="close" onclick="closeModal('leaveModal')">Chiudi</button></div>
+<form id="leaveForm"><div class="form-grid"><div class="field"><label>Dipendente *</label><select id="lEmployee" required></select></div><div class="field"><label>Tipo richiesta</label><select id="lType"><option>Ferie</option><option>Permesso</option><option>Malattia</option><option>ROL</option><option>Congedo</option></select></div><div class="field"><label>Stato</label><select id="lStatus"><option>In attesa</option><option>Approvata</option><option>Rifiutata</option></select></div><div class="field"><label>Dal *</label><input id="lFrom" type="date" required></div><div class="field"><label>Al *</label><input id="lTo" type="date" required></div><div class="field"><label>Giornate / ore</label><input id="lQuantity" placeholder="Es. 2 giorni / 4 ore"></div><div class="field wide"><label>Motivazione / note</label><textarea id="lNotes" rows="2"></textarea></div></div><div class="actions"><button class="btn" type="submit">Registra richiesta</button></div></form></div></div>
+
+<div class="modal" id="documentModal"><div class="modal-box"><div class="modal-head"><h3>Registra documento</h3><button class="close" onclick="closeModal('documentModal')">Chiudi</button></div>
+<form id="documentForm"><div class="form-grid"><div class="field"><label>Dipendente *</label><select id="dEmployee" required></select></div><div class="field"><label>Tipo documento</label><select id="dType"><option>Contratto</option><option>Documento identità</option><option>Codice fiscale</option><option>Busta paga</option><option>Certificato</option><option>Altro</option></select></div><div class="field"><label>Data documento</label><input id="dDate" type="date"></div><div class="field wide"><label>Nome / riferimento documento *</label><input id="dName" required placeholder="Es. Contratto firmato 2026"></div><div class="field wide"><label>Note</label><textarea id="dNotes" rows="2"></textarea></div></div><div class="actions"><button class="btn" type="submit">Registra documento</button></div></form></div></div>
+
+<script>
+const KEY='homeadvisor_hr_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"employees":[],"contracts":[],"leaves":[],"documents":[]}');
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));renderAll()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function empName(id){let e=db.employees.find(x=>x.id===id);return e?e.name+' '+e.surname:'Dipendente non presente'}
+function options(id){document.getElementById(id).innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('')}
+function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eOffice:e.office,eRole:e.role,eStart:e.start,eStatus:e.status,eNotes:e.notes,eId:e.id}))document.getElementById(k).value=v||''}openModal('employeeModal')}
+function openContract(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('cEmployee');document.getElementById('contractForm').reset();openModal('contractModal')}
+function openLeave(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('lEmployee');document.getElementById('leaveForm').reset();openModal('leaveModal')}
+function openDocument(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('dEmployee');document.getElementById('documentForm').reset();openModal('documentModal')}
+document.getElementById('employeeForm').onsubmit=e=>{e.preventDefault();let id=document.getElementById('eId').value;let obj={id:id||crypto.randomUUID(),name:eName.value.trim(),surname:eSurname.value.trim(),tax:eTax.value,email:eEmail.value,phone:ePhone.value,office:eOffice.value,role:eRole.value,start:eStart.value,status:eStatus.value,notes:eNotes.value};let i=db.employees.findIndex(x=>x.id===id);if(i>=0)db.employees[i]=obj;else db.employees.push(obj);closeModal('employeeModal');save()};
+document.getElementById('contractForm').onsubmit=e=>{e.preventDefault();db.contracts.push({id:crypto.randomUUID(),employee:cEmployee.value,type:cType.value,level:cLevel.value,start:cStart.value,end:cEnd.value,ral:cRal.value,hours:cHours.value,status:cStatus.value});closeModal('contractModal');save()};
+document.getElementById('leaveForm').onsubmit=e=>{e.preventDefault();db.leaves.push({id:crypto.randomUUID(),employee:lEmployee.value,type:lType.value,status:lStatus.value,from:lFrom.value,to:lTo.value,quantity:lQuantity.value,notes:lNotes.value,created:new Date().toISOString()});closeModal('leaveModal');save()};
+document.getElementById('documentForm').onsubmit=e=>{e.preventDefault();db.documents.push({id:crypto.randomUUID(),employee:dEmployee.value,type:dType.value,date:dDate.value,name:dName.value,notes:dNotes.value});closeModal('documentModal');save()};
+function del(arr,id,label){if(confirm('Eliminare '+label+'?')){db[arr]=db[arr].filter(x=>x.id!==id);save()}}
+function status(s){let cl=s==='Attivo'||s==='Approvata'?'green':s==='In attesa'||s==='In prova'||s==='In scadenza'?'orange':s==='Rifiutata'||s==='Cessato'?'red':'';return '<span class="pill '+cl+'">'+esc(s)+'</span>'}
+function renderEmployees(){let q=(document.getElementById('employeeSearch')?.value||'').toLowerCase();let rows=db.employees.filter(e=>(e.name+' '+e.surname+' '+e.role+' '+e.office).toLowerCase().includes(q));document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Ruolo</th><th>Sede</th><th>Assunzione</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b><br><span class="note">'+esc(e.email)+'</span></td><td>'+esc(e.role)+'</td><td>'+esc(e.office)+'</td><td>'+esc(e.start)+'</td><td>'+status(e.status)+'</td><td><div class="actions"><button class="btn light small" onclick="openEmployee(\\''+e.id+'\\')">Modifica</button><button class="btn danger small" onclick="del(\\'employees\\',\\''+e.id+'\\',\\'dipendente\\')">Elimina</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
+function renderContracts(){let el=document.getElementById('contractTable');el.innerHTML=db.contracts.length?'<table><thead><tr><th>Dipendente</th><th>Tipologia</th><th>Inquadramento</th><th>Inizio / Fine</th><th>RAL</th><th>Stato</th><th></th></tr></thead><tbody>'+db.contracts.map(c=>'<tr><td>'+esc(empName(c.employee))+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.level)+'</td><td>'+esc(c.start)+' / '+esc(c.end)+'</td><td>'+ (c.ral?'€ '+esc(c.ral):'—')+'</td><td>'+status(c.status)+'</td><td><button class="btn danger small" onclick="del(\\'contracts\\',\\''+c.id+'\\',\\'contratto\\')">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun contratto registrato.</div>'}
+function renderLeaves(){let el=document.getElementById('leaveTable');el.innerHTML=db.leaves.length?'<table><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Quantità</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+db.leaves.map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+esc(l.quantity)+'</td><td>'+status(l.status)+'</td><td><div class="actions"><button class="btn light small" onclick="setLeave(\\''+l.id+'\\',\\'Approvata\\')">Approva</button><button class="btn light small" onclick="setLeave(\\''+l.id+'\\',\\'Rifiutata\\')">Rifiuta</button><button class="btn danger small" onclick="del(\\'leaves\\',\\''+l.id+'\\',\\'richiesta\\')">Elimina</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>'}
+function setLeave(id,s){let l=db.leaves.find(x=>x.id===id);if(l){l.status=s;save()}}
+function renderDocuments(){let el=document.getElementById('documentTable');el.innerHTML=db.documents.length?'<table><thead><tr><th>Dipendente</th><th>Documento</th><th>Tipo</th><th>Data</th><th>Note</th><th></th></tr></thead><tbody>'+db.documents.map(d=>'<tr><td>'+esc(empName(d.employee))+'</td><td>'+esc(d.name)+'</td><td>'+esc(d.type)+'</td><td>'+esc(d.date)+'</td><td>'+esc(d.notes)+'</td><td><button class="btn danger small" onclick="del(\\'documents\\',\\''+d.id+'\\',\\'documento\\')">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun documento registrato.</div>'}
+function renderDashboard(){kEmployees.textContent=db.employees.length;kContracts.textContent=db.contracts.filter(x=>x.status==='Attivo').length;kPending.textContent=db.leaves.filter(x=>x.status==='In attesa').length;kDocs.textContent=db.documents.length;recentLeave.innerHTML=db.leaves.length?'<table><tbody>'+db.leaves.slice(-5).reverse().map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>';recentEmployees.innerHTML=db.employees.length?'<table><tbody>'+db.employees.slice(-5).reverse().map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b></td><td>'+esc(e.role)+'</td><td>'+esc(e.office)+'</td><td>'+status(e.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente registrato.</div>'}
+function renderAll(){renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments()}
+renderAll();
+</script>
+</body></html>
+"""
+
+@app.get("/")
 def home():
-    return render_template_string("""
-    <!DOCTYPE html>
-    <html lang="it">
-    <head>
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1">
-        <title>Home Advisor HR</title>
-        <style>
-            body {
-                font-family: Arial, sans-serif;
-                background: #f3f5f9;
-                margin: 0;
-                padding: 30px;
-            }
-            .header {
-                background: #123b70;
-                color: white;
-                padding: 25px;
-                border-radius: 12px;
-            }
-            .content {
-                background: white;
-                padding: 25px;
-                margin-top: 20px;
-                border-radius: 12px;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h1>HOME ADVISOR HR</h1>
-            <p>Gestione Risorse Umane</p>
-        </div>
-        <div class="content">
-            <h2>Benvenuto nel gestionale</h2>
-            <p>Area aziendale in fase di configurazione.</p>
-        </div>
-    </body>
-    </html>
-    """)
+    return render_template_string(HTML)
+
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok", "app": "Home Advisor HR"})
 
 if __name__ == "__main__":
-    app.run()
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
