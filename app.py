@@ -50,6 +50,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 /* Accesso Supabase */
 body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 #authGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#173f70,#102c50)}
+#authGate[hidden]{display:none!important}
 #authGate .auth-card{width:min(100%,430px);background:#fff;border-radius:18px;padding:30px;box-shadow:0 18px 55px #071b3380}
 #authGate .auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#173f70}
 #authGate .auth-brand strong{font-size:25px}#authGate .auth-brand strong span{color:#f28c28}
@@ -341,43 +342,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
  }catch(e){showError(e.message);}
 })();
 </script>
-<script>
-(function(){
- const SUPABASE_URL="https://shyvmcaanjsmqgcpgwhx.supabase.co";
- const SUPABASE_KEY="sb_publishable_LFT9s5zcLVA0DHRtr4eVcA_pMzY05kr";
- const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- const gate=document.getElementById("authGate"), form=document.getElementById("authForm");
- const errorBox=document.getElementById("authError"), submit=document.getElementById("authSubmit");
- const roleNames={super_admin:"Super Admin"};
- function showError(message){errorBox.textContent=message;}
- async function authorize(session){
-  if(!session){document.body.classList.remove("auth-ok");gate.hidden=false;return false;}
-  const {data:profile,error}=await client.from("user_profiles").select("app_role,active").eq("user_id",session.user.id).maybeSingle();
-  if(error||!profile||profile.active!==true||profile.app_role!=="super_admin"){
-   await client.auth.signOut();
-   document.body.classList.remove("auth-ok");gate.hidden=false;
-   showError("Account non abilitato come Super Admin. Contatta l'amministratore.");
-   return false;
-  }
-  gate.hidden=true;document.body.classList.add("auth-ok");
-  document.getElementById("authUserLabel").textContent=session.user.email+" · "+roleNames[profile.app_role];
-  return true;
- }
- form.addEventListener("submit",async function(event){
-  event.preventDefault();submit.disabled=true;submit.textContent="Verifica in corso…";showError("");
-  let identity=document.getElementById("authIdentity").value.trim();
-  if(identity.toLowerCase()==="superadminailcaf") identity="Formazionehomeadvisor@gmail.com";
-  const password=document.getElementById("authPassword").value;
-  const {data,error}=await client.auth.signInWithPassword({email:identity,password});
-  if(error){showError("Credenziali non valide oppure account non ancora attivato.");}
-  else {await authorize(data.session);}
-  submit.disabled=false;submit.textContent="Accedi";
- });
- document.getElementById("authLogout").addEventListener("click",async()=>{await client.auth.signOut();location.reload();});
- client.auth.onAuthStateChange((_event,session)=>{if(session) authorize(session);});
- client.auth.getSession().then(({data})=>authorize(data.session));
-})();
-</script>
+
 
 </body></html>
 """
