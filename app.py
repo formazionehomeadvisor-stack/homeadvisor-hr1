@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h3{margin:0}.close{border:0;background:#edf2f8;border-radius:8px;padding:8px 11px;cursor:pointer}
 .note{font-size:12px;color:var(--muted);line-height:1.5}.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){header{padding:18px 16px}.shell{padding:14px 12px 36px}.grid{gap:9px}.card{padding:14px}.kpi{font-size:24px}.form-grid{grid-template-columns:1fr}.page-title{align-items:flex-start}.search{max-width:none;width:100%}}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-day{min-height:92px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:12px}.calendar-day.muted{opacity:.42}.calendar-day.today{border:2px solid var(--orange)}.calendar-day-head{font-weight:800;color:var(--muted);text-align:center;padding:7px 2px;font-size:11px}.calendar-event{display:block;margin-top:5px;padding:4px 5px;border-radius:5px;background:#fff2e4;color:#92500d;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calendar-event.approved{background:#e8f6ef;color:#126b49}.calendar-event.rejected{background:#fff0f0;color:#a33}.personal-card{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}.@media(max-width:560px){.calendar-day{min-height:68px;padding:4px}.calendar-event{font-size:9px;padding:3px}.calendar-grid{gap:3px}header{padding:18px 16px}.shell{padding:14px 12px 36px}.grid{gap:9px}.card{padding:14px}.kpi{font-size:24px}.form-grid{grid-template-columns:1fr}.page-title{align-items:flex-start}.search{max-width:none;width:100%}}
 </style>
 </head>
 <body>
@@ -58,6 +58,8 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <button data-view="leave">Ferie e permessi</button>
 <button data-view="payroll">Simula busta paga</button>
 <button data-view="documents">Documenti</button>
+<button data-view="calendar">Calendario</button>
+<button data-view="personal">Area personale</button>
 </nav>
 <section id="dashboard" class="view active">
 <div class="page-title"><div><h2>Dashboard aziendale</h2><div class="sub">Panoramica delle risorse e delle attività HR</div></div><button class="btn orange" onclick="openEmployee()">+ Nuovo dipendente</button></div>
@@ -113,6 +115,16 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <tr><th>INAIL stimato</th><td id="pInail">—</td></tr>
 <tr><th>Accantonamento TFR</th><td id="pTfr">—</td></tr>
 </tbody></table></div></div>
+</section>
+<section id="calendar" class="view">
+<div class="page-title"><div><h2>Calendario aziendale</h2><div class="sub">Ferie, permessi, malattie e altre assenze registrate</div></div><div class="actions"><button class="btn light" onclick="changeMonth(-1)">‹</button><button class="btn light" onclick="goToday()">Oggi</button><button class="btn light" onclick="changeMonth(1)">›</button></div></div>
+<div class="panel"><div class="panel-head"><h3 id="calendarMonthLabel">Calendario</h3><span class="note">Le richieste in attesa sono evidenziate in arancione</span></div><div id="calendarGrid" class="calendar-grid"></div></div>
+<div class="panel"><div class="panel-head"><h3>Richieste del periodo</h3><select id="calendarFilter" class="search" onchange="renderCalendar()"><option value="">Tutti gli stati</option><option>In attesa</option><option>Approvata</option><option>Rifiutata</option></select></div><div id="calendarList" class="table-wrap"></div></div>
+</section>
+<section id="personal" class="view">
+<div class="page-title"><div><h2>Area personale</h2><div class="sub">Vista personale del dipendente: calendario e richieste</div></div></div>
+<div class="panel"><div class="field"><label>Seleziona dipendente per visualizzare l’anteprima</label><select id="personalEmployee" onchange="renderPersonal()"><option value="">Seleziona dipendente</option></select></div><p class="note">Anteprima funzionale dell’area personale. L’accesso riservato con credenziali individuali e i permessi effettivi richiedono l’attivazione dell’autenticazione lato server.</p></div>
+<div id="personalContent"><div class="empty">Seleziona un dipendente per visualizzare la sua area personale.</div></div>
 </section>
 <section id="documents" class="view">
 <div class="page-title"><div><h2>Archivio documentale</h2><div class="sub">Registro dei documenti associati ai dipendenti</div></div><button class="btn orange" onclick="openDocument()">+ Registra documento</button></div>
@@ -193,7 +205,33 @@ function renderLeaves(){let el=document.getElementById('leaveTable');el.innerHTM
 function setLeave(id,s){let l=db.leaves.find(x=>x.id===id);if(l){l.status=s;save()}}
 function renderDocuments(){let el=document.getElementById('documentTable');el.innerHTML=db.documents.length?'<table><thead><tr><th>Dipendente</th><th>Documento</th><th>Tipo</th><th>Data</th><th>Note</th><th></th></tr></thead><tbody>'+db.documents.map(d=>'<tr><td>'+esc(empName(d.employee))+'</td><td>'+esc(d.name)+'</td><td>'+esc(d.type)+'</td><td>'+esc(d.date)+'</td><td>'+esc(d.notes)+'</td><td><button class="btn danger small" onclick="del(&quot;documents&quot;,&quot;'+d.id+'&quot;,&quot;documento&quot;)">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun documento registrato.</div>'}
 function renderDashboard(){kEmployees.textContent=db.employees.length;kContracts.textContent=db.contracts.filter(x=>x.status==='Attivo').length;kPending.textContent=db.leaves.filter(x=>x.status==='In attesa').length;kDocs.textContent=db.documents.length;recentLeave.innerHTML=db.leaves.length?'<table><tbody>'+db.leaves.slice(-5).reverse().map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>';recentEmployees.innerHTML=db.employees.length?'<table><tbody>'+db.employees.slice(-5).reverse().map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b></td><td>'+esc(e.area||'Rete')+' · '+esc(e.role)+'</td><td>'+esc(e.office)+'</td><td>'+status(e.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente registrato.</div>'}
-function renderAll(){renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments();let sel=document.getElementById('pEmployee');if(sel){let val=sel.value;sel.innerHTML='<option value="">Inserimento manuale</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('');sel.value=val}}
+function renderAll(){renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments();renderCalendar();let ps=document.getElementById("personalEmployee");if(ps){let pv=ps.value;ps.innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+" "+e.name)+'</option>').join("");ps.value=pv}let sel=document.getElementById('pEmployee');if(sel){let val=sel.value;sel.innerHTML='<option value="">Inserimento manuale</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('');sel.value=val}}
+
+let calendarCursor=new Date();calendarCursor.setDate(1);
+function changeMonth(n){calendarCursor.setMonth(calendarCursor.getMonth()+n);renderCalendar()}
+function goToday(){calendarCursor=new Date();calendarCursor.setDate(1);renderCalendar()}
+function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function renderCalendar(){
+ const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),today=dateKey(new Date());
+ document.getElementById('calendarMonthLabel').textContent=first.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+ let html=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'].map(x=>'<div class="calendar-day-head">'+x+'</div>').join('');
+ for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=dateKey(d);let ev=db.leaves.filter(l=>l.from<=key&&l.to>=key);html+='<div class="calendar-day '+(d.getMonth()!==m?'muted ':'')+(key===today?'today':'')+'"><b>'+d.getDate()+'</b>'+ev.map(l=>'<span class="calendar-event '+(l.status==='Approvata'?'approved':l.status==='Rifiutata'?'rejected':'')+'" title="'+esc(empName(l.employee)+' · '+l.type+' · '+l.status)+'">'+esc(empName(l.employee).split(' ')[0]+' · '+l.type)+'</span>').join('')+'</div>'}
+ document.getElementById('calendarGrid').innerHTML=html;
+ let filter=document.getElementById('calendarFilter')?.value||'',period=db.leaves.filter(l=>l.from<=dateKey(new Date(y,m+1,0))&&l.to>=dateKey(first)&&( !filter||l.status===filter));
+ document.getElementById('calendarList').innerHTML=period.length?'<table><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Stato</th></tr></thead><tbody>'+period.map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta nel mese selezionato.</div>';
+}
+function renderPersonal(){
+ let id=document.getElementById('personalEmployee').value,el=document.getElementById('personalContent');
+ if(!id){el.innerHTML='<div class="empty">Seleziona un dipendente per visualizzare la sua area personale.</div>';return}
+ let e=db.employees.find(x=>x.id===id),leaves=db.leaves.filter(x=>x.employee===id);
+ el.innerHTML='<div class="personal-card"><h3>'+esc(e.name+' '+e.surname)+'</h3><p class="note">'+esc(e.role)+' · '+esc(e.office||'Sede non indicata')+'</p><p><b>Contratto:</b> '+esc(e.contractType||'Non indicato')+' · <b>Stato:</b> '+esc(e.status||'')+'</p><button class="btn orange" onclick="openPersonalRequest()">+ Invia richiesta</button></div><div class="personal-card"><h3>Le mie richieste</h3>'+(leaves.length?'<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Periodo</th><th>Quantità</th><th>Stato</th></tr></thead><tbody>'+leaves.map(l=>'<tr><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+esc(l.quantity)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note">Non hai ancora inviato richieste.</p>')+'</div>';
+}
+function openPersonalRequest(){
+ let id=document.getElementById('personalEmployee').value;if(!id)return;
+ options('lEmployee');document.getElementById('leaveForm').reset();document.getElementById('lEmployee').value=id;
+ document.getElementById('lStatus').value='In attesa';openModal('leaveModal');
+}
+
 renderAll();calculatePayroll();
 </script>
 </body></html>
