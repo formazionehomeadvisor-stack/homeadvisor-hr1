@@ -46,10 +46,38 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 .note{font-size:12px;color:var(--muted);line-height:1.5}.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-day{min-height:92px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:12px}.calendar-day.muted{opacity:.42}.calendar-day.today{border:2px solid var(--orange)}.calendar-day-head{font-weight:800;color:var(--muted);text-align:center;padding:7px 2px;font-size:11px}.calendar-event{display:block;margin-top:5px;padding:4px 5px;border-radius:5px;background:#fff2e4;color:#92500d;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calendar-event.approved{background:#e8f6ef;color:#126b49}.calendar-event.rejected{background:#fff0f0;color:#a33}.personal-card{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}.@media(max-width:560px){.calendar-day{min-height:68px;padding:4px}.calendar-event{font-size:9px;padding:3px}.calendar-grid{gap:3px}header{padding:18px 16px}.shell{padding:14px 12px 36px}.grid{gap:9px}.card{padding:14px}.kpi{font-size:24px}.form-grid{grid-template-columns:1fr}.page-title{align-items:flex-start}.search{max-width:none;width:100%}}
-.brand-mark{display:flex;align-items:center;gap:12px}.brand-mark .word{font-size:25px;font-weight:850;letter-spacing:-.7px}.brand-mark .word span{color:#ff9a32}.aicaf-emblem{width:54px;height:54px;border:3px solid #f28c28;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff;color:#173f70;font-size:12px;line-height:1}.aicaf-emblem span{color:#f28c28;font-weight:800}.aicaf-emblem b{font-size:13px}.dash-insights{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin:18px 0}.chart-bars{display:grid;gap:13px;margin-top:18px}.chart-row{display:grid;grid-template-columns:125px 1fr 54px;gap:10px;align-items:center;font-size:13px}.chart-track{height:13px;background:#edf1f6;border-radius:99px;overflow:hidden}.chart-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#173f70,#f28c28);min-width:0}.chart-value{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.attendance-form{display:grid;grid-template-columns:1.2fr 1fr .8fr auto;gap:9px;align-items:end}.metric-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric-mini{background:#f5f7fa;border-radius:10px;padding:12px}.metric-mini b{display:block;font-size:21px;color:var(--blue);margin-top:4px}@media(max-width:750px){.dash-insights{grid-template-columns:1fr}.attendance-form{grid-template-columns:1fr 1fr}.chart-row{grid-template-columns:100px 1fr 45px}.brand-mark .word{font-size:22px}}</style>
+.brand-mark{display:flex;align-items:center;gap:12px}.brand-mark .word{font-size:25px;font-weight:850;letter-spacing:-.7px}.brand-mark .word span{color:#ff9a32}.aicaf-emblem{width:54px;height:54px;border:3px solid #f28c28;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff;color:#173f70;font-size:12px;line-height:1}.aicaf-emblem span{color:#f28c28;font-weight:800}.aicaf-emblem b{font-size:13px}.dash-insights{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin:18px 0}.chart-bars{display:grid;gap:13px;margin-top:18px}.chart-row{display:grid;grid-template-columns:125px 1fr 54px;gap:10px;align-items:center;font-size:13px}.chart-track{height:13px;background:#edf1f6;border-radius:99px;overflow:hidden}.chart-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#173f70,#f28c28);min-width:0}.chart-value{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.attendance-form{display:grid;grid-template-columns:1.2fr 1fr .8fr auto;gap:9px;align-items:end}.metric-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric-mini{background:#f5f7fa;border-radius:10px;padding:12px}.metric-mini b{display:block;font-size:21px;color:var(--blue);margin-top:4px}@media(max-width:750px){.dash-insights{grid-template-columns:1fr}.attendance-form{grid-template-columns:1fr 1fr}.chart-row{grid-template-columns:100px 1fr 45px}.brand-mark .word{font-size:22px}}
+/* Accesso Supabase */
+body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
+#authGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#173f70,#102c50)}
+#authGate .auth-card{width:min(100%,430px);background:#fff;border-radius:18px;padding:30px;box-shadow:0 18px 55px #071b3380}
+#authGate .auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#173f70}
+#authGate .auth-brand strong{font-size:25px}#authGate .auth-brand strong span{color:#f28c28}
+#authGate h2{margin:0 0 8px;font-size:23px}#authGate .auth-sub{color:#6b7788;margin:0 0 22px}
+#authGate label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px;color:#344256}
+#authGate input{width:100%;padding:13px;border:1px solid #d8e0ea;border-radius:9px;font:inherit}
+#authGate button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:9px;background:#f28c28;color:#fff;font-weight:800;font-size:15px}
+#authError{color:#bd3434;font-size:13px;margin-top:12px;min-height:18px}
+#authUserBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;color:#d9e6f4;font-size:13px}
+#authUserBar button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:7px;padding:6px 10px;cursor:pointer}
+
+</style>
 </head>
 <body>
-<header><div class="brand-mark"><div class="aicaf-emblem" aria-hidden="true"><span>Ai</span><b>ICAF</b></div><div><div class="word">Ai<span>ICAF</span></div><p>Gestione Risorse Umane</p></div></div><div class="header-right">Area aziendale · Versione operativa iniziale</div></header>
+
+<div id="authGate">
+ <div class="auth-card">
+  <div class="auth-brand"><div class="aicaf-emblem" aria-hidden="true"><span>Ai</span><b>ICAF</b></div><div><strong>Ai<span>ICAF</span></strong><div>Gestione Risorse Umane</div></div></div>
+  <h2>Accesso riservato</h2><p class="auth-sub">Accedi con le credenziali aziendali autorizzate.</p>
+  <form id="authForm">
+   <label for="authIdentity">Username o email</label><input id="authIdentity" name="identity" autocomplete="username" required placeholder="Username o email">
+   <label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="current-password" required placeholder="Password">
+   <button id="authSubmit" type="submit">Accedi</button><div id="authError" role="alert"></div>
+  </form>
+ </div>
+</div>
+
+<header><div class="brand-mark"><div class="aicaf-emblem" aria-hidden="true"><span>Ai</span><b>ICAF</b></div><div><div class="word">Ai<span>ICAF</span></div><p>Gestione Risorse Umane</p></div></div><div class="header-right"><div id="authUserBar"><span id="authUserLabel"></span><button type="button" id="authLogout">Esci</button></div></div></header>
 <div class="shell">
 <nav>
 <button class="active" data-view="dashboard">Dashboard</button>
@@ -258,6 +286,46 @@ function openPersonalRequest(){
 
 aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+ const SUPABASE_URL="https://shyvmcaanjsmqgcpgwhx.supabase.co";
+ const SUPABASE_KEY="sb_publishable_LFT9s5zcLVA0DHRtr4eVcA_pMzY05kr";
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const gate=document.getElementById("authGate"), form=document.getElementById("authForm");
+ const errorBox=document.getElementById("authError"), submit=document.getElementById("authSubmit");
+ const roleNames={super_admin:"Super Admin"};
+ function showError(message){errorBox.textContent=message;}
+ async function authorize(session){
+  if(!session){document.body.classList.remove("auth-ok");gate.hidden=false;return false;}
+  const {data:profile,error}=await client.from("user_profiles").select("app_role,active").eq("user_id",session.user.id).maybeSingle();
+  if(error||!profile||profile.active!==true||profile.app_role!=="super_admin"){
+   await client.auth.signOut();
+   document.body.classList.remove("auth-ok");gate.hidden=false;
+   showError("Account non abilitato come Super Admin. Contatta l'amministratore.");
+   return false;
+  }
+  gate.hidden=true;document.body.classList.add("auth-ok");
+  document.getElementById("authUserLabel").textContent=session.user.email+" · "+roleNames[profile.app_role];
+  return true;
+ }
+ form.addEventListener("submit",async function(event){
+  event.preventDefault();submit.disabled=true;submit.textContent="Verifica in corso…";showError("");
+  let identity=document.getElementById("authIdentity").value.trim();
+  if(identity.toLowerCase()==="superadminailcaf") identity="Formazionehomeadvisor@gmail.com";
+  const password=document.getElementById("authPassword").value;
+  const {data,error}=await client.auth.signInWithPassword({email:identity,password});
+  if(error){showError("Credenziali non valide oppure account non ancora attivato.");}
+  else {await authorize(data.session);}
+  submit.disabled=false;submit.textContent="Accedi";
+ });
+ document.getElementById("authLogout").addEventListener("click",async()=>{await client.auth.signOut();location.reload();});
+ client.auth.onAuthStateChange((_event,session)=>{if(session) authorize(session);});
+ client.auth.getSession().then(({data})=>authorize(data.session));
+})();
+</script>
+
 </body></html>
 """
 
