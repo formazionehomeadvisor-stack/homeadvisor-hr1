@@ -287,7 +287,60 @@ function openPersonalRequest(){
 aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js'"></script>
+<script>
+(function(){
+ const gate=document.getElementById("authGate"), form=document.getElementById("authForm");
+ const errorBox=document.getElementById("authError"), submit=document.getElementById("authSubmit");
+ const showError=(message)=>{errorBox.textContent=message;};
+ let client=null;
+ function initClient(){
+  if(client)return client;
+  if(!window.supabase||typeof window.supabase.createClient!=="function") throw new Error("Libreria di accesso non caricata. Ricarica la pagina.");
+  client=window.supabase.createClient("https://shyvmcaanjsmqgcpgwhx.supabase.co","sb_publishable_LFT9s5zcLVA0DHRtr4eVcA_pMzY05kr");
+  return client;
+ }
+ async function authorize(session){
+  if(!session){document.body.classList.remove("auth-ok");gate.hidden=false;return false;}
+  const api=initClient();
+  const {data:profile,error}=await api.from("user_profiles").select("app_role,active").eq("user_id",session.user.id).maybeSingle();
+  if(error||!profile||profile.active!==true||profile.app_role!=="super_admin"){
+   await api.auth.signOut();
+   document.body.classList.remove("auth-ok");gate.hidden=false;
+   showError("Account autenticato ma profilo Super Admin non autorizzato. Verifica il profilo.");
+   return false;
+  }
+  gate.hidden=true;document.body.classList.add("auth-ok");
+  document.getElementById("authUserLabel").textContent=session.user.email+" · Super Admin";
+  return true;
+ }
+ form.addEventListener("submit",async function(event){
+  event.preventDefault();
+  submit.disabled=true;submit.textContent="Verifica in corso…";showError("");
+  try{
+   const api=initClient();
+   let identity=document.getElementById("authIdentity").value.trim();
+   if(identity.toLowerCase()==="superadminailcaf") identity="Formazionehomeadvisor@gmail.com";
+   const password=document.getElementById("authPassword").value;
+   const {data,error}=await api.auth.signInWithPassword({email:identity,password});
+   if(error) throw error;
+   await authorize(data.session);
+  }catch(error){
+   console.error("AiICAF login:",error);
+   const msg=String(error&&error.message||error);
+   if(msg.includes("Invalid login")) showError("Email o password non corrette.");
+   else if(msg.includes("Failed to fetch")) showError("Connessione a Supabase non riuscita. Controlla la rete e riprova.");
+   else showError(msg||"Accesso non riuscito. Riprova.");
+  }finally{submit.disabled=false;submit.textContent="Accedi";}
+ });
+ document.getElementById("authLogout").addEventListener("click",async()=>{try{await initClient().auth.signOut();}finally{location.reload();}});
+ try{
+  const api=initClient();
+  api.auth.onAuthStateChange((_event,session)=>{if(session) authorize(session).catch(e=>showError(e.message));});
+  api.auth.getSession().then(({data})=>authorize(data.session)).catch(e=>showError(e.message));
+ }catch(e){showError(e.message);}
+})();
+</script>
 <script>
 (function(){
  const SUPABASE_URL="https://shyvmcaanjsmqgcpgwhx.supabase.co";
