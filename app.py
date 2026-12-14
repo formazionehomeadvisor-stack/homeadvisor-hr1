@@ -68,7 +68,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 
 <div id="authGate">
  <div class="auth-card">
-  <div class="auth-brand"><div class="aicaf-emblem" aria-hidden="true"><span>Ai</span><b>ICAF</b></div><div><strong>Ai<span>ICAF</span></strong><div>Gestione Risorse Umane</div></div></div>
+  <div class="auth-brand"><div class="aicaf-emblem" aria-hidden="true"><span>AIL</span><b>CAF</b></div><div><strong>AIL<span>CAF</span></strong><div>Gestione Risorse Umane</div></div></div>
   <h2>Accesso riservato</h2><p class="auth-sub">Accedi con le credenziali aziendali autorizzate.</p>
   <form id="authForm">
    <label for="authIdentity">Username o email</label><input id="authIdentity" name="identity" autocomplete="username" required placeholder="Username o email">
@@ -78,7 +78,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
  </div>
 </div>
 
-<header><div class="brand-mark"><div class="aicaf-emblem" aria-hidden="true"><span>Ai</span><b>ICAF</b></div><div><div class="word">Ai<span>ICAF</span></div><p>Gestione Risorse Umane</p></div></div><div class="header-right"><div id="authUserBar"><span id="authUserLabel"></span><button type="button" id="authLogout">Esci</button></div></div></header>
+<header><div class="brand-mark"><div class="aicaf-emblem" aria-hidden="true"><span>AIL</span><b>CAF</b></div><div><div class="word">AIL<span>CAF</span></div><p>Gestione Risorse Umane</p></div></div><div class="header-right"><div id="authUserBar"><span id="authUserLabel"></span><button type="button" id="authLogout">Esci</button></div></div></header>
 <div class="shell">
 <nav>
 <button class="active" data-view="dashboard">Dashboard</button>
@@ -163,7 +163,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <div class="page-title"><div><h2>Archivio documentale</h2><div class="sub">Registro dei documenti associati ai dipendenti</div></div><button class="btn orange" onclick="openDocument()">+ Registra documento</button></div>
 <div class="panel"><div class="panel-head"><h3>Documenti</h3></div><div class="table-wrap" id="documentTable"></div><p class="note">Questa prima versione registra i riferimenti ai documenti. Non carica ancora file riservati sul server.</p></div>
 </section>
-<div class="footer">AiICAF · Gestionale Risorse Umane</div>
+<div class="footer">AILCAF · Gestionale Risorse Umane</div>
 </div>
 
 <div class="modal" id="employeeModal"><div class="modal-box"><div class="modal-head"><h3 id="employeeModalTitle">Nuovo dipendente</h3><button class="close" onclick="closeModal('employeeModal')">Chiudi</button></div>
