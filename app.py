@@ -56,6 +56,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <button data-view="employees">Dipendenti</button>
 <button data-view="contracts">Contratti</button>
 <button data-view="leave">Ferie e permessi</button>
+<button data-view="payroll">Simula busta paga</button>
 <button data-view="documents">Documenti</button>
 </nav>
 <section id="dashboard" class="view active">
@@ -80,6 +81,38 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <section id="leave" class="view">
 <div class="page-title"><div><h2>Ferie e permessi</h2><div class="sub">Richieste, motivazioni e stato di approvazione</div></div><button class="btn orange" onclick="openLeave()">+ Nuova richiesta</button></div>
 <div class="panel"><div class="panel-head"><h3>Registro richieste</h3></div><div class="table-wrap" id="leaveTable"></div></div>
+</section>
+<section id="payroll" class="view">
+<div class="page-title"><div><h2>Simulatore busta paga</h2><div class="sub">Stima del netto dipendente e del costo complessivo aziendale</div></div><button class="btn light" onclick="window.print()">Stampa / Salva PDF</button></div>
+<div class="panel"><div class="panel-head"><h3>Parametri della simulazione</h3></div>
+<div class="form-grid">
+<div class="field"><label>Dipendente (facoltativo)</label><select id="pEmployee" onchange="loadPayrollEmployee()"><option value="">Inserimento manuale</option></select></div>
+<div class="field"><label>Retribuzione lorda mensile (€) *</label><input id="pGross" type="number" min="0" step="0.01" value="1800" oninput="calculatePayroll()"></div>
+<div class="field"><label>Mensilità annue</label><select id="pMonths" onchange="calculatePayroll()"><option value="12">12</option><option value="13" selected>13</option><option value="14">14</option></select></div>
+<div class="field"><label>Contributi dipendente (%)</label><input id="pEmployeeRate" type="number" min="0" max="100" step="0.01" value="9.19" oninput="calculatePayroll()"></div>
+<div class="field"><label>Aliquota IRPEF effettiva stimata (%)</label><input id="pTaxRate" type="number" min="0" max="100" step="0.01" value="15" oninput="calculatePayroll()"></div>
+<div class="field"><label>Addizionali regionali/comunali stimate (%)</label><input id="pLocalRate" type="number" min="0" max="100" step="0.01" value="1.5" oninput="calculatePayroll()"></div>
+<div class="field"><label>Contributi a carico azienda (%)</label><input id="pEmployerRate" type="number" min="0" max="100" step="0.01" value="30" oninput="calculatePayroll()"></div>
+<div class="field"><label>INAIL stimato (%)</label><input id="pInailRate" type="number" min="0" max="100" step="0.01" value="1" oninput="calculatePayroll()"></div>
+<div class="field"><label>Accantonamento TFR (%)</label><input id="pTfrRate" type="number" min="0" max="100" step="0.01" value="7.41" oninput="calculatePayroll()"></div>
+</div>
+<p class="note">Le aliquote sono modificabili e servono per una stima preliminare. Il calcolo non applica ancora in modo analitico scaglioni IRPEF, detrazioni, trattamento integrativo, imponibili specifici, agevolazioni o regole del singolo CCNL.</p>
+</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+<div class="card"><div class="kpi-label">Netto mensile stimato</div><div class="kpi" id="pNetMonthly">—</div><div class="kpi-note">Importo indicativo al dipendente</div></div>
+<div class="card"><div class="kpi-label">Netto annuo stimato</div><div class="kpi" id="pNetAnnual">—</div><div class="kpi-note">Su mensilità selezionate</div></div>
+<div class="card"><div class="kpi-label">Costo aziendale mensile medio</div><div class="kpi" id="pCostMonthly">—</div><div class="kpi-note">Retribuzione + oneri + TFR</div></div>
+<div class="card"><div class="kpi-label">Costo aziendale annuo</div><div class="kpi" id="pCostAnnual">—</div><div class="kpi-note">Stima complessiva</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h3>Dettaglio annuale stimato</h3></div><div class="table-wrap"><table><tbody>
+<tr><th>Retribuzione lorda annua</th><td id="pGrossAnnual">—</td></tr>
+<tr><th>Contributi dipendente</th><td id="pEmployeeContrib">—</td></tr>
+<tr><th>IRPEF stimata</th><td id="pTax">—</td></tr>
+<tr><th>Addizionali stimate</th><td id="pLocal">—</td></tr>
+<tr><th>Contributi azienda</th><td id="pEmployerContrib">—</td></tr>
+<tr><th>INAIL stimato</th><td id="pInail">—</td></tr>
+<tr><th>Accantonamento TFR</th><td id="pTfr">—</td></tr>
+</tbody></table></div></div>
 </section>
 <section id="documents" class="view">
 <div class="page-title"><div><h2>Archivio documentale</h2><div class="sub">Registro dei documenti associati ai dipendenti</div></div><button class="btn orange" onclick="openDocument()">+ Registra documento</button></div>
@@ -144,6 +177,10 @@ function updateContractEndDate(){let start=document.getElementById('cStart').val
 function openContract(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('cEmployee');document.getElementById('contractForm').reset();openModal('contractModal')}
 function openLeave(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('lEmployee');document.getElementById('leaveForm').reset();openModal('leaveModal')}
 function openDocument(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('dEmployee');document.getElementById('documentForm').reset();openModal('documentModal')}
+function money(v){return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Number.isFinite(v)?v:0)}
+function loadPayrollEmployee(){let e=db.employees.find(x=>x.id===pEmployee.value);if(!e)return;if(e.ral&&Number(e.ral)>0){pGross.value=(Number(e.ral)/Number(pMonths.value)).toFixed(2)}else if(e.contractType){pGross.value='';}calculatePayroll()}
+function calculatePayroll(){let gross=Math.max(0,Number(pGross.value)||0),months=Number(pMonths.value)||12,annual=gross*months;let emp=annual*(Number(pEmployeeRate.value)||0)/100;let taxable=Math.max(0,annual-emp);let tax=taxable*(Number(pTaxRate.value)||0)/100;let local=taxable*(Number(pLocalRate.value)||0)/100;let net=annual-emp-tax-local;let employer=annual*(Number(pEmployerRate.value)||0)/100;let inail=annual*(Number(pInailRate.value)||0)/100;let tfr=annual*(Number(pTfrRate.value)||0)/100;let cost=annual+employer+inail+tfr;[['pNetMonthly',money(net/months)],['pNetAnnual',money(net)],['pCostMonthly',money(cost/12)],['pCostAnnual',money(cost)],['pGrossAnnual',money(annual)],['pEmployeeContrib',money(emp)],['pTax',money(tax)],['pLocal',money(local)],['pEmployerContrib',money(employer)],['pInail',money(inail)],['pTfr',money(tfr)]].forEach(([id,v])=>document.getElementById(id).textContent=v)}
+
 document.getElementById('employeeForm').onsubmit=e=>{e.preventDefault();if(eContractType.value==='Tempo determinato'&&(!eMonths.value||Number(eMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateEmployeeEndDate();let id=document.getElementById('eId').value;let obj={id:id||crypto.randomUUID(),name:eName.value.trim(),surname:eSurname.value.trim(),tax:eTax.value,email:eEmail.value,phone:ePhone.value,address:eAddress.value,civic:eCivic.value,cap:eCap.value,city:eCity.value,province:eProvince.value,office:eOffice.value,area:eArea.value,role:eRole.value,access:eAccess.value,start:eStart.value,contractType:eContractType.value,months:eContractType.value==='Tempo determinato'?Number(eMonths.value):null,end:eEnd.value,level:eLevel.value,ral:eRal.value,hours:eHours.value,status:eStatus.value,notes:eNotes.value};let i=db.employees.findIndex(x=>x.id===id);if(i>=0)db.employees[i]=obj;else db.employees.push(obj);closeModal('employeeModal');save()};
 document.getElementById('contractForm').onsubmit=e=>{e.preventDefault();if(cType.value==='Tempo determinato'&&(!cMonths.value||Number(cMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateContractEndDate();db.contracts.push({id:crypto.randomUUID(),employee:cEmployee.value,type:cType.value,months:cType.value==='Tempo determinato'?Number(cMonths.value):null,level:cLevel.value,start:cStart.value,end:cEnd.value,ral:cRal.value,hours:cHours.value,status:cStatus.value});closeModal('contractModal');save()};
 document.getElementById('leaveForm').onsubmit=e=>{e.preventDefault();db.leaves.push({id:crypto.randomUUID(),employee:lEmployee.value,type:lType.value,status:lStatus.value,from:lFrom.value,to:lTo.value,quantity:lQuantity.value,notes:lNotes.value,created:new Date().toISOString()});closeModal('leaveModal');save()};
@@ -156,8 +193,8 @@ function renderLeaves(){let el=document.getElementById('leaveTable');el.innerHTM
 function setLeave(id,s){let l=db.leaves.find(x=>x.id===id);if(l){l.status=s;save()}}
 function renderDocuments(){let el=document.getElementById('documentTable');el.innerHTML=db.documents.length?'<table><thead><tr><th>Dipendente</th><th>Documento</th><th>Tipo</th><th>Data</th><th>Note</th><th></th></tr></thead><tbody>'+db.documents.map(d=>'<tr><td>'+esc(empName(d.employee))+'</td><td>'+esc(d.name)+'</td><td>'+esc(d.type)+'</td><td>'+esc(d.date)+'</td><td>'+esc(d.notes)+'</td><td><button class="btn danger small" onclick="del(&quot;documents&quot;,&quot;'+d.id+'&quot;,&quot;documento&quot;)">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun documento registrato.</div>'}
 function renderDashboard(){kEmployees.textContent=db.employees.length;kContracts.textContent=db.contracts.filter(x=>x.status==='Attivo').length;kPending.textContent=db.leaves.filter(x=>x.status==='In attesa').length;kDocs.textContent=db.documents.length;recentLeave.innerHTML=db.leaves.length?'<table><tbody>'+db.leaves.slice(-5).reverse().map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>';recentEmployees.innerHTML=db.employees.length?'<table><tbody>'+db.employees.slice(-5).reverse().map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b></td><td>'+esc(e.area||'Rete')+' · '+esc(e.role)+'</td><td>'+esc(e.office)+'</td><td>'+status(e.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente registrato.</div>'}
-function renderAll(){renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments()}
-renderAll();
+function renderAll(){renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments();let sel=document.getElementById('pEmployee');if(sel){let val=sel.value;sel.innerHTML='<option value="">Inserimento manuale</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('');sel.value=val}}
+renderAll();calculatePayroll();
 </script>
 </body></html>
 """
