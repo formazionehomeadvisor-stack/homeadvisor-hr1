@@ -9,7 +9,7 @@ HTML = r"""
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Home Advisor HR</title>
+<title>AILCAF</title>
 <style>
 :root{--blue:#173f70;--orange:#f28c28;--bg:#f3f5f9;--ink:#172334;--muted:#6b7788;--line:#e4e9f0;--white:#fff;--green:#16865b;--red:#c94c4c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink)}
@@ -49,7 +49,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 </style>
 </head>
 <body>
-<header><div class="brand"><h1>HOME ADVISOR HR</h1><p>Gestione Risorse Umane</p></div><div class="header-right">Area aziendale · Versione operativa iniziale</div></header>
+<header><div class="brand"><h1>AILCAF</h1><p>Gestione Risorse Umane</p></div><div class="header-right">Area aziendale · Versione operativa iniziale</div></header>
 <div class="shell">
 <nav>
 <button class="active" data-view="dashboard">Dashboard</button>
@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <div class="page-title"><div><h2>Archivio documentale</h2><div class="sub">Registro dei documenti associati ai dipendenti</div></div><button class="btn orange" onclick="openDocument()">+ Registra documento</button></div>
 <div class="panel"><div class="panel-head"><h3>Documenti</h3></div><div class="table-wrap" id="documentTable"></div><p class="note">Questa prima versione registra i riferimenti ai documenti. Non carica ancora file riservati sul server.</p></div>
 </section>
-<div class="footer">Home Advisor HR · Prima versione gestionale</div>
+<div class="footer">AILCAF · Prima versione gestionale</div>
 </div>
 
 <div class="modal" id="employeeModal"><div class="modal-box"><div class="modal-head"><h3 id="employeeModalTitle">Nuovo dipendente</h3><button class="close" onclick="closeModal('employeeModal')">Chiudi</button></div>
@@ -144,7 +144,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "Home Advisor HR"})
+    return jsonify({"status": "ok", "app": "AILCAF"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
