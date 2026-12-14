@@ -89,6 +89,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <button data-view="documents">Documenti</button>
 <button data-view="calendar">Calendario</button>
 <button data-view="personal">Area personale</button>
+<button data-view="dataTools">Importazione / Esportazione</button>
 </nav>
 <section id="dashboard" class="view active">
 <div class="page-title"><div><h2>Dashboard aziendale</h2><div class="sub">Panoramica delle risorse e delle attività HR</div></div><button class="btn orange" onclick="openEmployee()">+ Nuovo dipendente</button></div>
@@ -149,6 +150,11 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <tr><th>Accantonamento TFR</th><td id="pTfr">—</td></tr>
 </tbody></table></div></div>
 </section>
+<section id="dataTools" class="view">
+<div class="page-title"><div><h2>Importazione / Esportazione</h2><div class="sub">Archivio completo AILCAF e caricamento massivo dipendenti</div></div></div>
+<div class="panel"><div class="panel-head"><h3>Esportazione completa</h3></div><p class="note">Scarica un file Excel con fogli collegati tramite ID dipendente: anagrafica, contratti, ferie e permessi, presenze e documenti.</p><button class="btn orange" type="button" onclick="exportAllData()">Esporta tutto in Excel</button> <button class="btn light" type="button" onclick="exportBackupJSON()">Backup completo JSON</button></div>
+<div class="panel"><div class="panel-head"><h3>Importazione massiva dipendenti</h3></div><p class="note">Carica un file Excel (.xlsx) o CSV compilato con il modello AILCAF. L'importazione aggiunge i dipendenti senza sovrascrivere quelli già presenti; codice fiscale o email duplicati vengono saltati.</p><div class="actions"><button class="btn light" type="button" onclick="downloadEmployeeTemplate()">Scarica modello Excel</button><label class="btn orange" for="employeeImportFile" style="cursor:pointer">Seleziona file da importare</label><input id="employeeImportFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importEmployeesMassive(event)"></div><div id="importResult" class="note" style="margin-top:12px"></div></div>
+</section>
 <section id="calendar" class="view">
 <div class="page-title"><div><h2>Calendario aziendale</h2><div class="sub">Ferie, permessi, malattie e altre assenze registrate</div></div><div class="actions"><button class="btn light" onclick="changeMonth(-1)">‹</button><button class="btn light" onclick="goToday()">Oggi</button><button class="btn light" onclick="changeMonth(1)">›</button></div></div>
 <div class="panel"><div class="panel-head"><h3 id="calendarMonthLabel">Calendario</h3><span class="note">Le richieste in attesa sono evidenziate in arancione</span></div><div id="calendarGrid" class="calendar-grid"></div></div>
@@ -202,6 +208,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <div class="modal" id="documentModal"><div class="modal-box"><div class="modal-head"><h3>Registra documento</h3><button class="close" onclick="closeModal('documentModal')">Chiudi</button></div>
 <form id="documentForm"><div class="form-grid"><div class="field"><label>Dipendente *</label><select id="dEmployee" required></select></div><div class="field"><label>Tipo documento</label><select id="dType"><option>Contratto</option><option>Documento identità</option><option>Codice fiscale</option><option>Busta paga</option><option>Certificato</option><option>Altro</option></select></div><div class="field"><label>Data documento</label><input id="dDate" type="date"></div><div class="field wide"><label>Nome / riferimento documento *</label><input id="dName" required placeholder="Es. Contratto firmato 2026"></div><div class="field wide"><label>Note</label><textarea id="dNotes" rows="2"></textarea></div></div><div class="actions"><button class="btn" type="submit">Registra documento</button></div></form></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const KEY='homeadvisor_hr_v1';
 let db=JSON.parse(localStorage.getItem(KEY)||'{"employees":[],"contracts":[],"leaves":[],"documents":[]}');
@@ -258,6 +265,50 @@ function renderHoursDashboard(){
 function deleteAttendance(id){const record=db.attendance.find(x=>x.id===id);if(!record)return;if(!confirm('Vuoi eliminare questa registrazione di '+empName(record.employee)+' del '+record.date+' ('+record.hours+' ore)?'))return;if(!confirm('Conferma definitiva: la registrazione delle ore verrà eliminata. Procedere?'))return;db.attendance=db.attendance.filter(x=>x.id!==id);localStorage.setItem(KEY,JSON.stringify(db));renderHoursDashboard();}
 document.getElementById('attendanceForm').onsubmit=e=>{e.preventDefault();db.attendance.push({id:crypto.randomUUID(),employee:aEmployee.value,date:aDate.value,hours:Number(aHours.value)});localStorage.setItem(KEY,JSON.stringify(db));e.target.reset();aDate.value=new Date().toISOString().slice(0,10);renderHoursDashboard();};
 
+
+function exportAllData(){
+ if(!window.XLSX){alert('Libreria Excel non caricata. Ricarica la pagina e riprova.');return}
+ const wb=XLSX.utils.book_new();
+ const sheets=[
+  ['Dipendenti',db.employees||[]],['Contratti',db.contracts||[]],['Ferie_Permessi',db.leaves||[]],['Presenze',db.attendance||[]],['Documenti',db.documents||[]]
+ ];
+ sheets.forEach(([name,rows])=>{const data=rows.length?rows:[{}];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),name)});
+ XLSX.writeFile(wb,'AILCAF_Archivio_Completo_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+function exportBackupJSON(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='AILCAF_Backup_Completo_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+}
+function downloadEmployeeTemplate(){
+ if(!window.XLSX){alert('Libreria Excel non caricata. Ricarica la pagina e riprova.');return}
+ const headers=['Nome','Cognome','Codice fiscale','Email','Telefono','Indirizzo','Civico','CAP','Città','Provincia','Sede','Area aziendale','Ruolo aziendale','Profilo accesso','Data inizio','Tipologia ctr','Durata ctr','Durata mesi','CCNL / Inquadramento','RAL','Ore settimanali','Stato','Note'];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([headers]),'Dipendenti');XLSX.writeFile(wb,'AILCAF_Modello_Importazione_Dipendenti.xlsx');
+}
+async function importEmployeesMassive(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ const out=document.getElementById('importResult');out.textContent='Lettura file in corso…';
+ try{
+  if(!window.XLSX)throw new Error('Libreria Excel non caricata. Ricarica la pagina.');
+  const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});const sheet=wb.Sheets['Dipendenti']||wb.Sheets[wb.SheetNames[0]];
+  if(!sheet)throw new Error('Il file non contiene un foglio leggibile.');
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+  if(!rows.length)throw new Error('Il foglio non contiene righe da importare.');
+  const norm=o=>{const z={};Object.keys(o).forEach(k=>z[String(k).trim().toLowerCase()]=o[k]);return z};
+  let added=0,skipped=0,invalid=0;
+  rows.forEach(raw=>{
+   const r=norm(raw),get=(...keys)=>{for(const k of keys){const v=r[k.toLowerCase()];if(v!==undefined&&String(v).trim()!=='')return String(v).trim()}return ''};
+   const name=get('Nome'),surname=get('Cognome'),tax=get('Codice fiscale'),email=get('Email');
+   if(!name||!surname){invalid++;return}
+   if((tax&&db.employees.some(e=>(e.tax||'').toLowerCase()===tax.toLowerCase()))||(email&&db.employees.some(e=>(e.email||'').toLowerCase()===email.toLowerCase()))){skipped++;return}
+   const duration=get('Durata ctr')||'Indeterminato',months=Number(get('Durata mesi'))||null;
+   if(duration==='Determinato'&&(!months||months<1)){invalid++;return}
+   db.employees.push({id:crypto.randomUUID(),name,surname,tax,email,phone:get('Telefono'),address:get('Indirizzo'),civic:get('Civico'),cap:get('CAP'),city:get('Città'),province:get('Provincia'),office:get('Sede'),area:get('Area aziendale')||'Rete',role:get('Ruolo aziendale'),access:get('Profilo accesso')||'Dipendente',start:get('Data inizio'),contractType:get('Tipologia ctr'),durationType:duration,months:duration==='Determinato'?months:null,end:'',level:get('CCNL / Inquadramento'),ral:get('RAL'),hours:get('Ore settimanali'),status:get('Stato')||'Attivo',notes:get('Note')});
+   added++;
+  });
+  localStorage.setItem(KEY,JSON.stringify(db));renderAll();out.textContent='Importazione completata: '+added+' aggiunti, '+skipped+' duplicati saltati, '+invalid+' righe non valide.';
+ }catch(err){out.textContent='Importazione non riuscita: '+err.message}
+ finally{event.target.value=''}
+}
 function renderDashboard(){kEmployees.textContent=db.employees.length;kContracts.textContent=db.contracts.filter(x=>x.status==='Attivo').length;kPending.textContent=db.leaves.filter(x=>x.status==='In attesa').length;kDocs.textContent=db.documents.length;recentLeave.innerHTML=db.leaves.length?'<table><tbody>'+db.leaves.slice(-5).reverse().map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>';recentEmployees.innerHTML=db.employees.length?'<table><tbody>'+db.employees.slice(-5).reverse().map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b></td><td>'+esc(e.area||'Rete')+' · '+esc(e.role)+'</td><td>'+esc(e.office)+'</td><td>'+status(e.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente registrato.</div>'}
 function renderAll(){renderHoursDashboard();renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments();renderCalendar();let ps=document.getElementById("personalEmployee");if(ps){let pv=ps.value;ps.innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+" "+e.name)+'</option>').join("");ps.value=pv}let sel=document.getElementById('pEmployee');if(sel){let val=sel.value;sel.innerHTML='<option value="">Inserimento manuale</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('');sel.value=val}}
 
