@@ -216,7 +216,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 const KEY='homeadvisor_hr_v1';
 let db=JSON.parse(localStorage.getItem(KEY)||'{"employees":[],"contracts":[],"leaves":[],"documents":[]}');
 db.attendance=db.attendance||[];
-function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll();if(window.ailcafPersistEmployees)window.ailcafPersistEmployees().catch(e=>console.error('Sincronizzazione dipendenti:',e))}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));renderAll()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
@@ -413,6 +413,42 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
    showError("Account autenticato ma profilo Super Admin non autorizzato. Verifica il profilo.");
    return false;
   }
+  // Sincronizzazione iniziale anagrafica: il browser viene migrato solo se il database è vuoto.
+  const employeeMapToDb=e=>({
+   id:e.id,first_name:e.name||"",last_name:e.surname||"",tax_code:e.tax||null,phone:e.phone||null,email:e.email||null,
+   site:e.office||null,hire_date:e.start||null,job_title:e.role||null,area:e.area||null,contract_type:e.contractType||null,
+   ral:e.ral!==""&&e.ral!=null?Number(e.ral):null,employment_status:e.status||"Attivo",address:[e.address,e.civic,e.postalCode||e.cap,e.city,e.province].filter(Boolean).join(", ")||null,
+   civic:e.civic||null,postal_code:e.cap||null,city:e.city||null,province:e.province||null,access_profile:e.access||null,
+   duration_type:e.durationType||null,duration_months:e.months?Number(e.months):null,contract_end_date:e.end||null,
+   weekly_hours:e.hours!==""&&e.hours!=null?Number(e.hours):null,notes:e.notes||null
+  });
+  const employeeMapFromDb=e=>({
+   id:e.id,name:e.first_name||"",surname:e.last_name||"",tax:e.tax_code||"",email:e.email||"",phone:e.phone||"",
+   office:e.site||"",start:e.hire_date||"",role:e.job_title||"",area:e.area||"Rete",contractType:e.contract_type||"",
+   ral:e.ral==null?"":String(e.ral),status:e.employment_status||"Attivo",address:e.address||"",civic:e.civic||"",
+   cap:e.postal_code||"",city:e.city||"",province:e.province||"",access:e.access_profile||"Dipendente",
+   durationType:e.duration_type||"Indeterminato",months:e.duration_months||null,end:e.contract_end_date||"",
+   hours:e.weekly_hours==null?"":String(e.weekly_hours),notes:e.notes||""
+  });
+  window.ailcafPersistEmployees=async function(){
+   if(!window.ailcafSupabaseReady)return;
+   if(!Array.isArray(db.employees)||!db.employees.length)return;
+   const rows=db.employees.map(employeeMapToDb);
+   const {error}=await api.from("employees").upsert(rows,{onConflict:"id"});
+   if(error)throw error;
+  };
+  const {data:remoteEmployees,error:loadError}=await api.from("employees").select("*").order("created_at",{ascending:true});
+  if(loadError)throw loadError;
+  if((remoteEmployees||[]).length===0 && (db.employees||[]).length){
+   const rows=db.employees.map(employeeMapToDb);
+   const {error}=await api.from("employees").upsert(rows,{onConflict:"id"});
+   if(error)throw error;
+  }else if((remoteEmployees||[]).length){
+   db.employees=remoteEmployees.map(employeeMapFromDb);
+   localStorage.setItem(KEY,JSON.stringify(db));
+   renderAll();
+  }
+  window.ailcafSupabaseReady=true;
   gate.hidden=true;document.body.classList.add("auth-ok");
   document.getElementById("authUserLabel").textContent=session.user.email+" · Super Admin";
   return true;
