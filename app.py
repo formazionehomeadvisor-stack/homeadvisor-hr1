@@ -99,7 +99,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <div class="field"><label>Provincia *</label><input id="eProvince" required maxlength="2" minlength="2" placeholder="Es. RM"></div>
 <div class="field"><label>Sede aziendale</label><input id="eOffice" placeholder="Es. Roma"></div>
 <div class="field"><label>Area aziendale *</label><select id="eArea" required><option value="">Seleziona area</option><option>Centralino e Backoffice</option><option>Rete</option></select></div>
-<div class="field"><label>Ruolo aziendale *</label><select id="eRole" required>
+<div class="field"><label>Ruolo aziendale *</label><select id="eRole" required onchange="syncAreaFromRole()">
 <option value="">Seleziona ruolo</option>
 <optgroup label="Centralino e Backoffice"><option>Centralinista</option><option>Operatore Call Center</option><option>Responsabile Centralino</option><option>Addetto Back Office</option><option>Responsabile Back Office</option><option>HR</option><option>Amministrazione</option></optgroup>
 <optgroup label="Rete"><option>Family Advisor</option><option>Consulente</option><option>Team Leader</option><option>Team Manager</option><option>Assistant Manager</option><option>Office Manager</option><option>Local Manager</option><option>Regional Manager</option><option>Responsabile di zona</option><option>Direttore Sviluppo CAF</option><option>Direttore Utilities</option><option>Direttore Vendite</option><option>Direttore Commerciale</option></optgroup>
@@ -128,6 +128,7 @@ function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
 function empName(id){let e=db.employees.find(x=>x.id===id);return e?e.name+' '+e.surname:'Dipendente non presente'}
 function options(id){document.getElementById(id).innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('')}
+function syncAreaFromRole(){let role=document.getElementById('eRole').value;let central=['Centralinista','Operatore Call Center','Responsabile Centralino','Addetto Back Office','Responsabile Back Office','HR','Amministrazione'];document.getElementById('eArea').value=central.includes(role)?'Centralino e Backoffice':(role?'Rete':'')}
 function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eAddress:e.address,eCivic:e.civic,eCap:e.cap,eCity:e.city,eProvince:e.province,eOffice:e.office,eArea:e.area,eRole:e.role,eAccess:e.access,eStart:e.start,eStatus:e.status,eNotes:e.notes,eId:e.id}))document.getElementById(k).value=v||''}openModal('employeeModal')}
 function openContract(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('cEmployee');document.getElementById('contractForm').reset();openModal('contractModal')}
 function openLeave(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('lEmployee');document.getElementById('leaveForm').reset();openModal('leaveModal')}
