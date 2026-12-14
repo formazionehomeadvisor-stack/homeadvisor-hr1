@@ -92,11 +92,11 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;
 <form id="employeeForm"><input type="hidden" id="eId"><div class="form-grid">
 <div class="field"><label>Nome *</label><input id="eName" required></div><div class="field"><label>Cognome *</label><input id="eSurname" required></div><div class="field"><label>Codice fiscale</label><input id="eTax"></div>
 <div class="field"><label>Email</label><input id="eEmail" type="email"></div><div class="field"><label>Telefono</label><input id="ePhone"></div>
-<div class="field"><label>Indirizzo</label><input id="eAddress" placeholder="Via/Piazza e nome della strada"></div>
-<div class="field"><label>Numero civico</label><input id="eCivic" placeholder="Es. 25/A"></div>
-<div class="field"><label>CAP</label><input id="eCap" inputmode="numeric" maxlength="5" placeholder="Es. 00100"></div>
-<div class="field"><label>Città</label><input id="eCity"></div>
-<div class="field"><label>Provincia</label><input id="eProvince" maxlength="2" placeholder="Es. RM"></div>
+<div class="field"><label>Indirizzo *</label><input id="eAddress" required placeholder="Via/Piazza e nome della strada"></div>
+<div class="field"><label>Numero civico *</label><input id="eCivic" required placeholder="Es. 25/A"></div>
+<div class="field"><label>CAP *</label><input id="eCap" required inputmode="numeric" maxlength="5" pattern="[0-9]{5}" title="Inserisci un CAP di 5 cifre" placeholder="Es. 00100"></div>
+<div class="field"><label>Città *</label><input id="eCity" required></div>
+<div class="field"><label>Provincia *</label><input id="eProvince" required maxlength="2" minlength="2" placeholder="Es. RM"></div>
 <div class="field"><label>Sede aziendale</label><input id="eOffice" placeholder="Es. Roma"></div>
 <div class="field"><label>Ruolo</label><select id="eRole"><option>Dipendente</option><option>Consulente</option><option>Team Leader</option><option>Team Manager</option><option>Office Manager</option><option>Supervisor</option><option>HR</option><option>Direzione</option></select></div>
 <div class="field"><label>Data assunzione</label><input id="eStart" type="date"></div><div class="field"><label>Stato</label><select id="eStatus"><option>Attivo</option><option>In prova</option><option>Sospeso</option><option>Cessato</option></select></div>
