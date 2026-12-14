@@ -337,8 +337,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
  document.getElementById("authLogout").addEventListener("click",async()=>{try{await initClient().auth.signOut();}finally{location.reload();}});
  try{
   const api=initClient();
-  api.auth.onAuthStateChange((_event,session)=>{if(session) authorize(session).catch(e=>showError(e.message));});
-  api.auth.getSession().then(({data})=>authorize(data.session)).catch(e=>showError(e.message));
+  api.auth.getSession().then(({data,error})=>{if(error) throw error;return authorize(data.session);}).catch(e=>showError(e.message||"Impossibile verificare la sessione."));
  }catch(e){showError(e.message);}
 })();
 </script>
