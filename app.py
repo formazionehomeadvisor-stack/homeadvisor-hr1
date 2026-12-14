@@ -286,7 +286,35 @@ function exportAllData(){
   ['Dipendenti',db.employees||[]],['Contratti',db.contracts||[]],['Ferie_Permessi',db.leaves||[]],['Presenze',db.attendance||[]],['Documenti',db.documents||[]]
  ];
  sheets.forEach(([name,rows])=>{const data=rows.length?rows:[{}];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),name)});
- XLSX.writeFile(wb,'AILCAF_Archivio_Completo_'+new Date().toISOString().slice(0,10)+'.xlsx');
+ const num=id=>Number(document.getElementById(id)?.value)||0;
+ const months=num('pMonths')||13,empRate=num('pEmployeeRate'),taxRate=num('pTaxRate'),localRate=num('pLocalRate'),employerRate=num('pEmployerRate'),inailRate=num('pInailRate'),tfrRate=num('pTfrRate');
+ const moneyExcel=n=>Math.round((Number(n)||0)*100)/100;
+ const safeSheet=(name,idx)=>{let v=String(name||'Dipendente').replace(/[\\/?*\[\]:]/g,' ').trim().slice(0,24)||'Dipendente';return (v+'_'+idx).slice(0,31)};
+ (db.employees||[]).forEach((e,idx)=>{
+  const contracts=(db.contracts||[]).filter(c=>c.employee===e.id);
+  const leaves=(db.leaves||[]).filter(l=>l.employee===e.id);
+  const attendance=(db.attendance||[]).filter(a=>a.employee===e.id);
+  const docs=(db.documents||[]).filter(d=>d.employee===e.id);
+  const ral=Number(e.ral)||Number(contracts[0]?.ral)||0;
+  const gross=ral||0,empContrib=gross*empRate/100,tax=Math.max(0,gross-empContrib)*taxRate/100,local=Math.max(0,gross-empContrib)*localRate/100;
+  const net=gross-empContrib-tax-local,employer=gross*employerRate/100,inail=gross*inailRate/100,tfr=gross*tfrRate/100,cost=gross+employer+inail+tfr;
+  const rows=[
+   ['SCHEDA PERSONALE E RIEPILOGO HR',''],
+   ['Nome e cognome',(e.name||'')+' '+(e.surname||'')],['Codice fiscale',e.tax||''],['Email',e.email||''],['Telefono',e.phone||''],
+   ['Indirizzo',[e.address,e.civic,e.cap,e.city,e.province].filter(Boolean).join(', ')],['Sede',e.office||''],['Area',e.area||''],['Ruolo',e.role||''],['Profilo accesso',e.access||''],['Stato',e.status||''],
+   ['Data inizio rapporto',e.start||''],['Tipologia contratto',e.contractType||contracts[0]?.type||''],['Durata contratto',e.durationType||contracts[0]?.durationType||''],['Durata mesi',e.months||contracts[0]?.months||''],['Data fine',e.end||contracts[0]?.end||''],['CCNL / Inquadramento',e.level||contracts[0]?.level||''],['RAL (€)',ral||''],['Ore settimanali',e.hours||contracts[0]?.hours||''],
+   ['SIMULAZIONE STIPENDIO (stima su RAL annua)',''],['Mensilità annue',months],['Lordo annuo (€)',moneyExcel(gross)],['Contributi dipendente (€)',moneyExcel(empContrib)],['IRPEF stimata (€)',moneyExcel(tax)],['Addizionali stimate (€)',moneyExcel(local)],['Netto annuo stimato (€)',moneyExcel(net)],['Netto mensile medio (€)',moneyExcel(net/months)],['Contributi azienda (€)',moneyExcel(employer)],['INAIL stimato (€)',moneyExcel(inail)],['TFR stimato (€)',moneyExcel(tfr)],['Costo aziendale annuo (€)',moneyExcel(cost)],['Costo aziendale mensile medio (€)',moneyExcel(cost/12)],
+   ['PRESENZE / ORE LAVORATE',''],['Data','Ore lavorate', 'Note'],
+   ...attendance.map(a=>[a.date||'',Number(a.hours)||0,a.notes||'']),
+   ['FERIE, PERMESSI E ASSENZE',''],['Tipo','Dal','Al','Quantità','Stato','Note'],
+   ...leaves.map(l=>[l.type||'',l.from||'',l.to||'',l.quantity||'',l.status||'',l.notes||'']),
+   ['DOCUMENTI ASSOCIATI',''],['Tipo','Nome documento','Data','Note'],
+   ...docs.map(d=>[d.type||'',d.name||'',d.date||'',d.notes||''])
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:30},{wch:18},{wch:20},{wch:18},{wch:38}];
+  XLSX.utils.book_append_sheet(wb,ws,safeSheet((e.surname||'')+' '+(e.name||''),idx+1));
+ });
+ XLSX.writeFile(wb,'AILCAF_Schede_Dipendenti_HR_'+new Date().toISOString().slice(0,10)+'.xlsx');
 }
 function exportBackupJSON(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
