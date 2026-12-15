@@ -73,7 +73,15 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
   <form id="authForm">
    <label for="authIdentity">Username o email</label><input id="authIdentity" name="identity" autocomplete="username" required placeholder="Username o email">
    <label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="current-password" required placeholder="Password">
-   <button id="authSubmit" type="submit">Accedi</button><div id="authError" role="alert"></div>
+   <button id="authSubmit" type="submit">Accedi</button>
+   <button type="button" id="showRegister" style="background:#fff;color:#164b7a;border:1px solid #164b7a;margin-top:9px">Prima registrazione dipendente</button>
+   <div id="registerPanel" hidden style="margin-top:16px;text-align:left">
+    <p class="auth-sub">La registrazione è possibile solo se il Super Admin ha già inserito la tua anagrafica e la stessa e-mail.</p>
+    <label for="registerEmail">E-mail presente nell'anagrafica</label><input id="registerEmail" type="email" autocomplete="email" placeholder="nome@azienda.it">
+    <label for="registerPassword">Crea password</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Almeno 8 caratteri">
+    <button type="button" id="registerSubmit">Crea account</button>
+   </div>
+   <div id="authError" role="alert"></div>
   </form>
  </div>
 </div>
@@ -410,7 +418,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
   if(error||!profile||profile.active!==true||profile.app_role!=="super_admin"){
    await api.auth.signOut();
    document.body.classList.remove("auth-ok");gate.hidden=false;
-   showError("Account autenticato ma profilo Super Admin non autorizzato. Verifica il profilo.");
+   showError(profile&&!profile.active ? "Registrazione ricevuta: l'accesso deve essere attivato dal Super Admin. Per ora il gestionale è abilitato solo al Super Admin." : "Account non autorizzato. Verifica che il Super Admin abbia già inserito la tua anagrafica con la stessa e-mail.");
    return false;
   }
   // Sincronizzazione iniziale anagrafica: il browser viene migrato solo se il database è vuoto.
@@ -453,6 +461,29 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
   document.getElementById("authUserLabel").textContent=session.user.email+" · Super Admin";
   return true;
  }
+ document.getElementById("showRegister").addEventListener("click",()=>{
+  const panel=document.getElementById("registerPanel");panel.hidden=!panel.hidden;
+  if(!panel.hidden)document.getElementById("registerEmail").focus();
+ });
+ document.getElementById("registerSubmit").addEventListener("click",async()=>{
+  const button=document.getElementById("registerSubmit");
+  const email=document.getElementById("registerEmail").value.trim().toLowerCase();
+  const password=document.getElementById("registerPassword").value;
+  showError("");
+  if(!email||password.length<8){showError("Inserisci un'e-mail valida e una password di almeno 8 caratteri.");return;}
+  button.disabled=true;button.textContent="Creazione account…";
+  try{
+   const api=initClient();
+   const {data,error}=await api.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});
+   if(error)throw error;
+   if(data.session){await api.auth.signOut();}
+   showError("Richiesta inviata. Se l'e-mail è presente nell'anagrafica creata dal Super Admin, l'account verrà associato in attesa di attivazione. Controlla la posta per confermare l'indirizzo.");
+  }catch(error){
+   const msg=String(error&&error.message||error);
+   if(msg.toLowerCase().includes("already registered"))showError("Questa e-mail risulta già registrata. Prova ad accedere o reimpostare la password.");
+   else showError(msg);
+  }finally{button.disabled=false;button.textContent="Crea account";}
+ });
  form.addEventListener("submit",async function(event){
   event.preventDefault();
   submit.disabled=true;submit.textContent="Verifica in corso…";showError("");
