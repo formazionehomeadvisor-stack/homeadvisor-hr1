@@ -163,7 +163,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 </section>
 <section id="dataTools" class="view">
 <div class="page-title"><div><h2>Importazione / Esportazione</h2><div class="sub">Archivio completo AILCAF e caricamento massivo dipendenti</div></div></div>
-<div class="panel"><div class="panel-head"><h3>Esportazione completa</h3></div><p class="note">Scarica un file Excel con fogli collegati tramite ID dipendente: anagrafica, contratti, ferie e permessi, presenze e documenti.</p><button class="btn orange" type="button" onclick="exportAllData()">Esporta tutto in Excel</button> <button class="btn light" type="button" onclick="exportBackupJSON()">Backup completo JSON</button></div>
+<div class="panel"><div class="panel-head"><h3>Esportazione Excel</h3></div><p class="note">Scegli il periodo, il ruolo oppure combina entrambi i filtri. “Tutti i ruoli” e “Tutto il periodo” esportano l’archivio completo.</p><div class="form-grid"><div class="field"><label>Periodo</label><select id="exportPeriod" onchange="toggleExportDates()"><option value="all">Tutto il periodo</option><option value="month">Mese corrente</option><option value="quarter">Ultimi 3 mesi</option><option value="year">Anno corrente</option><option value="custom">Periodo personalizzato</option></select></div><div class="field"><label>Ruolo</label><select id="exportRole"><option value="">Tutti i ruoli</option></select></div><div class="field" id="exportFromWrap" style="display:none"><label>Dal</label><input id="exportFrom" type="date"></div><div class="field" id="exportToWrap" style="display:none"><label>Al</label><input id="exportTo" type="date"></div></div><div class="actions" style="margin-top:12px"><button class="btn orange" type="button" onclick="exportAllData()">Esporta Excel</button><button class="btn light" type="button" onclick="exportBackupJSON()">Backup completo JSON</button></div><div class="note" id="exportFilterSummary"></div></div>
 <div class="panel"><div class="panel-head"><h3>Importazione massiva dipendenti</h3></div><p class="note">Carica un file Excel (.xlsx) o CSV compilato con il modello AILCAF. L'importazione aggiunge i dipendenti senza sovrascrivere quelli già presenti; codice fiscale o email duplicati vengono saltati.</p><div class="actions"><button class="btn light" type="button" onclick="downloadEmployeeTemplate()">Scarica modello Excel</button><label class="btn orange" for="employeeImportFile" style="cursor:pointer">Seleziona file da importare</label><input id="employeeImportFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importEmployeesMassive(event)"></div><div id="importResult" class="note" style="margin-top:12px"></div></div>
 </section>
 <section id="calendar" class="view">
@@ -301,42 +301,38 @@ function deleteAttendance(id){const record=db.attendance.find(x=>x.id===id);if(!
 document.getElementById('attendanceForm').onsubmit=e=>{e.preventDefault();db.attendance.push({id:crypto.randomUUID(),employee:aEmployee.value,date:aDate.value,hours:Number(aHours.value)});localStorage.setItem(KEY,JSON.stringify(db));e.target.reset();aDate.value=new Date().toISOString().slice(0,10);renderHoursDashboard();};
 
 
+function refreshExportRoles(){const sel=document.getElementById('exportRole');if(!sel)return;const current=sel.value;const roles=[...new Set((db.employees||[]).map(e=>e.role).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));sel.innerHTML='<option value="">Tutti i ruoli</option>'+roles.map(r=>'<option value="'+esc(r)+'">'+esc(r)+'</option>').join('');sel.value=current}
+function toggleExportDates(){const custom=exportPeriod.value==='custom';document.getElementById('exportFromWrap').style.display=custom?'':'none';document.getElementById('exportToWrap').style.display=custom?'':'none'}
+function getExportRange(){const mode=document.getElementById('exportPeriod').value;const now=new Date();let from=null,to=new Date(now.getFullYear(),now.getMonth(),now.getDate(),23,59,59);if(mode==='month')from=new Date(now.getFullYear(),now.getMonth(),1);else if(mode==='quarter')from=new Date(now.getFullYear(),now.getMonth()-2,1);else if(mode==='year')from=new Date(now.getFullYear(),0,1);else if(mode==='custom'){const f=exportFrom.value,t=exportTo.value;if(!f||!t){alert('Seleziona entrambe le date del periodo.');return null}from=new Date(f+'T00:00:00');to=new Date(t+'T23:59:59');if(from>to){alert('La data “Dal” non può essere successiva alla data “Al”.');return null}}return {from,to,mode}}
+function exportDateMatch(value,range){if(!range.from&&!range.to)return true;if(!value)return false;const d=new Date(String(value).slice(0,10)+'T12:00:00');return !isNaN(d)&&d>=range.from&&d<=range.to}
+function exportOverlap(from,to,range){if(!range.from&&!range.to)return true;const a=from?new Date(String(from).slice(0,10)+'T12:00:00'):null;const b=to?new Date(String(to).slice(0,10)+'T12:00:00'):a;if(!a&&!b)return false;return (!range.from||!b||b>=range.from)&&(!range.to||!a||a<=range.to)}
 function exportAllData(){
  if(!window.XLSX){alert('Libreria Excel non caricata. Ricarica la pagina e riprova.');return}
+ const range=getExportRange();if(!range)return;
+ const role=document.getElementById('exportRole').value;
+ const employees=(db.employees||[]).filter(e=>!role||e.role===role);
+ const ids=new Set(employees.map(e=>e.id));
+ const pick=(key,fn)=>((db[key]||[]).filter(x=>ids.has(x.employee)&&fn(x)));
+ const contracts=pick('contracts',x=>exportOverlap(x.start,x.end,range));
+ const leaves=pick('leaves',x=>exportOverlap(x.from,x.to,range));
+ const attendance=pick('attendance',x=>exportDateMatch(x.date,range));
+ const documents=pick('documents',x=>exportDateMatch(x.date,range));
  const wb=XLSX.utils.book_new();
- const sheets=[
-  ['Dipendenti',db.employees||[]],['Contratti',db.contracts||[]],['Ferie_Permessi',db.leaves||[]],['Presenze',db.attendance||[]],['Documenti',db.documents||[]]
- ];
+ const sheets=[['Dipendenti',employees],['Contratti',contracts],['Ferie_Permessi',leaves],['Presenze',attendance],['Documenti',documents]];
  sheets.forEach(([name,rows])=>{const data=rows.length?rows:[{}];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),name)});
  const num=id=>Number(document.getElementById(id)?.value)||0;
  const months=num('pMonths')||13,empRate=num('pEmployeeRate'),taxRate=num('pTaxRate'),localRate=num('pLocalRate'),employerRate=num('pEmployerRate'),inailRate=num('pInailRate'),tfrRate=num('pTfrRate');
  const moneyExcel=n=>Math.round((Number(n)||0)*100)/100;
- const safeSheet=(name,idx)=>{let v=String(name||'Dipendente').replace(/[\\/?*\[\]:]/g,' ').trim().slice(0,24)||'Dipendente';return (v+'_'+idx).slice(0,31)};
- (db.employees||[]).forEach((e,idx)=>{
-  const contracts=(db.contracts||[]).filter(c=>c.employee===e.id);
-  const leaves=(db.leaves||[]).filter(l=>l.employee===e.id);
-  const attendance=(db.attendance||[]).filter(a=>a.employee===e.id);
-  const docs=(db.documents||[]).filter(d=>d.employee===e.id);
-  const ral=Number(e.ral)||Number(contracts[0]?.ral)||0;
-  const gross=ral||0,empContrib=gross*empRate/100,tax=Math.max(0,gross-empContrib)*taxRate/100,local=Math.max(0,gross-empContrib)*localRate/100;
-  const net=gross-empContrib-tax-local,employer=gross*employerRate/100,inail=gross*inailRate/100,tfr=gross*tfrRate/100,cost=gross+employer+inail+tfr;
-  const rows=[
-   ['SCHEDA PERSONALE E RIEPILOGO HR',''],
-   ['Nome e cognome',(e.name||'')+' '+(e.surname||'')],['Codice fiscale',e.tax||''],['Email',e.email||''],['Telefono',e.phone||''],
-   ['Indirizzo',[e.address,e.civic,e.cap,e.city,e.province].filter(Boolean).join(', ')],['Sede',e.office||''],['Area',e.area||''],['Ruolo',e.role||''],['Profilo accesso',e.access||''],['Stato',e.status||''],
-   ['Data inizio rapporto',e.start||''],['Tipologia contratto',e.contractType||contracts[0]?.type||''],['Durata contratto',e.durationType||contracts[0]?.durationType||''],['Durata mesi',e.months||contracts[0]?.months||''],['Data fine',e.end||contracts[0]?.end||''],['CCNL / Inquadramento',e.level||contracts[0]?.level||''],['RAL (€)',ral||''],['Ore settimanali',e.hours||contracts[0]?.hours||''],
-   ['SIMULAZIONE STIPENDIO (stima su RAL annua)',''],['Mensilità annue',months],['Lordo annuo (€)',moneyExcel(gross)],['Contributi dipendente (€)',moneyExcel(empContrib)],['IRPEF stimata (€)',moneyExcel(tax)],['Addizionali stimate (€)',moneyExcel(local)],['Netto annuo stimato (€)',moneyExcel(net)],['Netto mensile medio (€)',moneyExcel(net/months)],['Contributi azienda (€)',moneyExcel(employer)],['INAIL stimato (€)',moneyExcel(inail)],['TFR stimato (€)',moneyExcel(tfr)],['Costo aziendale annuo (€)',moneyExcel(cost)],['Costo aziendale mensile medio (€)',moneyExcel(cost/12)],
-   ['PRESENZE / ORE LAVORATE',''],['Data','Ore lavorate', 'Note'],
-   ...attendance.map(a=>[a.date||'',Number(a.hours)||0,a.notes||'']),
-   ['FERIE, PERMESSI E ASSENZE',''],['Tipo','Dal','Al','Quantità','Stato','Note'],
-   ...leaves.map(l=>[l.type||'',l.from||'',l.to||'',l.quantity||'',l.status||'',l.notes||'']),
-   ['DOCUMENTI ASSOCIATI',''],['Tipo','Nome documento','Data','Note'],
-   ...docs.map(d=>[d.type||'',d.name||'',d.date||'',d.notes||''])
-  ];
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:30},{wch:18},{wch:20},{wch:18},{wch:38}];
-  XLSX.utils.book_append_sheet(wb,ws,safeSheet((e.surname||'')+' '+(e.name||''),idx+1));
+ const safeSheet=(name,idx)=>{let v=String(name||'Dipendente').replace(/[\\/?*\\[\\]:]/g,' ').trim().slice(0,24)||'Dipendente';return (v+'_'+idx).slice(0,31)};
+ employees.forEach((e,idx)=>{
+  const ec=contracts.filter(c=>c.employee===e.id),el=leaves.filter(l=>l.employee===e.id),ea=attendance.filter(x=>x.employee===e.id),ed=documents.filter(x=>x.employee===e.id);
+  const ral=Number(e.ral)||Number(ec[0]?.ral)||0,gross=ral||0,empContrib=gross*empRate/100,tax=Math.max(0,gross-empContrib)*taxRate/100,local=Math.max(0,gross-empContrib)*localRate/100,net=gross-empContrib-tax-local,employer=gross*employerRate/100,inail=gross*inailRate/100,tfr=gross*tfrRate/100,cost=gross+employer+inail+tfr;
+  const rows=[['SCHEDA PERSONALE E RIEPILOGO HR',''],['Nome e cognome',(e.name||'')+' '+(e.surname||'')],['Codice fiscale',e.tax||''],['Email',e.email||''],['Telefono',e.phone||''],['Indirizzo',[e.address,e.civic,e.cap,e.city,e.province].filter(Boolean).join(', ')],['Sede',e.office||''],['Area',e.area||''],['Ruolo',e.role||''],['Profilo accesso',e.access||''],['Stato',e.status||''],['Data inizio rapporto',e.start||''],['Tipologia contratto',e.contractType||ec[0]?.type||''],['Durata contratto',e.durationType||ec[0]?.durationType||''],['Durata mesi',e.months||ec[0]?.months||''],['Data fine',e.end||ec[0]?.end||''],['CCNL / Inquadramento',e.level||ec[0]?.level||''],['RAL (€)',ral||''],['Ore settimanali',e.hours||ec[0]?.hours||''],['SIMULAZIONE STIPENDIO (stima su RAL annua)',''],['Mensilità annue',months],['Lordo annuo (€)',moneyExcel(gross)],['Contributi dipendente (€)',moneyExcel(empContrib)],['IRPEF stimata (€)',moneyExcel(tax)],['Addizionali stimate (€)',moneyExcel(local)],['Netto annuo stimato (€)',moneyExcel(net)],['Netto mensile medio (€)',moneyExcel(net/months)],['Contributi azienda (€)',moneyExcel(employer)],['INAIL stimato (€)',moneyExcel(inail)],['TFR stimato (€)',moneyExcel(tfr)],['Costo aziendale annuo (€)',moneyExcel(cost)],['Costo aziendale mensile medio (€)',moneyExcel(cost/12)],['PRESENZE / ORE LAVORATE',''],['Data','Ore lavorate','Note'],...ea.map(x=>[x.date||'',Number(x.hours)||0,x.notes||'']),['FERIE, PERMESSI E ASSENZE',''],['Tipo','Dal','Al','Quantità','Stato','Note'],...el.map(x=>[x.type||'',x.from||'',x.to||'',x.quantity||'',x.status||'',x.notes||'']),['DOCUMENTI ASSOCIATI',''],['Tipo','Nome documento','Data','Note'],...ed.map(x=>[x.type||'',x.name||'',x.date||'',x.notes||''])];
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:30},{wch:18},{wch:20},{wch:18},{wch:38}];XLSX.utils.book_append_sheet(wb,ws,safeSheet((e.surname||'')+' '+(e.name||''),idx+1));
  });
- XLSX.writeFile(wb,'AILCAF_Schede_Dipendenti_HR_'+new Date().toISOString().slice(0,10)+'.xlsx');
+ const periodLabel=range.mode==='all'?'Tutto il periodo':range.mode==='month'?'Mese corrente':range.mode==='quarter'?'Ultimi 3 mesi':range.mode==='year'?'Anno corrente':document.getElementById('exportFrom').value+'_'+document.getElementById('exportTo').value;
+ XLSX.writeFile(wb,'AILCAF_Export_'+(role?role.replace(/[^a-z0-9]/gi,'_'):'Tutti_ruoli')+'_'+periodLabel.replace(/[^a-z0-9_-]/gi,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+ document.getElementById('exportFilterSummary').textContent='Esportati '+employees.length+' dipendenti, '+contracts.length+' contratti, '+leaves.length+' richieste, '+attendance.length+' presenze e '+documents.length+' documenti.';
 }
 function exportBackupJSON(){
  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
