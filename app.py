@@ -441,7 +441,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
   // Sincronizzazione iniziale anagrafica: il browser viene migrato solo se il database è vuoto.
   const employeeMapToDb=e=>({
    id:e.id,first_name:e.name||"",last_name:e.surname||"",tax_code:e.tax||null,phone:e.phone||null,email:e.email||null,
-   site:e.office||null,hire_date:e.start||null,job_title:e.role||null,area:e.area||null,contract_type:e.contractType||null,
+   site:e.office||null,hire_date:e.start||null,job_title:e.role||null,area:(["Centralino e Backoffice","call_center"].includes(e.area)?"call_center":"rete_caf"),contract_type:e.contractType||null,
    ral:e.ral!==""&&e.ral!=null?Number(e.ral):null,employment_status:e.status||"Attivo",address:[e.address,e.civic,e.postalCode||e.cap,e.city,e.province].filter(Boolean).join(", ")||null,
    civic:e.civic||null,postal_code:e.cap||null,city:e.city||null,province:e.province||null,access_profile:e.access||null,
    duration_type:e.durationType||null,duration_months:e.months?Number(e.months):null,contract_end_date:e.end||null,
@@ -449,7 +449,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
   });
   const employeeMapFromDb=e=>({
    id:e.id,name:e.first_name||"",surname:e.last_name||"",tax:e.tax_code||"",email:e.email||"",phone:e.phone||"",
-   office:e.site||"",start:e.hire_date||"",role:e.job_title||"",area:e.area||"Rete",contractType:e.contract_type||"",
+   office:e.site||"",start:e.hire_date||"",role:e.job_title||"",area:e.area==="call_center"?"Centralino e Backoffice":"Rete",contractType:e.contract_type||"",
    ral:e.ral==null?"":String(e.ral),status:e.employment_status||"Attivo",address:e.address||"",civic:e.civic||"",
    cap:e.postal_code||"",city:e.city||"",province:e.province||"",access:e.access_profile||"Dipendente",
    durationType:e.duration_type||"Indeterminato",months:e.duration_months||null,end:e.contract_end_date||"",
