@@ -415,14 +415,15 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
   if(!session){document.body.classList.remove("auth-ok");gate.hidden=false;return false;}
   const api=initClient();
   const {data:profile,error}=await api.from("user_profiles").select("app_role,active,employee_id,area").eq("user_id",session.user.id).maybeSingle();
-  if(error||!profile||profile.active!==true||!["super_admin","dipendente"].includes(profile.app_role)){
+  if(error||!profile||profile.active!==true||!["super_admin","admin","programmatore","hr","supervisor","dipendente"].includes(profile.app_role)){
    await api.auth.signOut();
    document.body.classList.remove("auth-ok");gate.hidden=false;
    showError(profile&&!profile.active ? "Registrazione ricevuta: il Super Admin deve ancora attivare il tuo account." : "Account non autorizzato o ruolo non ancora abilitato.");
    return false;
   }
   const isSuperAdmin=profile.app_role==="super_admin";
-  if(!isSuperAdmin){
+  const isEmployee=profile.app_role==="dipendente";
+  if(isEmployee){
    if(!profile.employee_id){await api.auth.signOut();showError("Account non associato a una scheda dipendente.");return false;}
    const {data:ownEmployee,error:ownError}=await api.from("employees").select("*").eq("id",profile.employee_id).maybeSingle();
    if(ownError||!ownEmployee){await api.auth.signOut();showError("Non è stato possibile caricare la tua anagrafica.");return false;}
@@ -498,7 +499,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
    }
   }
   gate.hidden=true;document.body.classList.add("auth-ok");
-  document.getElementById("authUserLabel").textContent=session.user.email+" · "+(isSuperAdmin?"Super Admin":"Dipendente");
+  document.getElementById("authUserLabel").textContent=session.user.email+" · "+({super_admin:"Super Admin",admin:"Admin",programmatore:"Programmatore",hr:"HR",supervisor:"Supervisor",dipendente:"Dipendente"}[profile.app_role]||profile.app_role);
   return true;
  }
  document.getElementById("showRegister").addEventListener("click",()=>{
