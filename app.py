@@ -454,6 +454,13 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
    durationType:e.duration_type||"Indeterminato",months:e.duration_months||null,end:e.contract_end_date||"",
    hours:e.weekly_hours==null?"":String(e.weekly_hours),notes:e.notes||""
   });
+  window.ailcafApi=api;
+  window.ailcafApproveUser=async function(userId){
+   const {error}=await api.from("user_profiles").update({active:true}).eq("user_id",userId);
+   if(error)throw error;
+   const el=document.getElementById("pendingRegistrationList");
+   if(el)el.innerHTML='<p class="note">Account attivato. Aggiorna la pagina per vedere gli aggiornamenti.</p>';
+  };
   window.ailcafPersistEmployees=async function(){
    if(!window.ailcafSupabaseReady)return;
    if(!Array.isArray(db.employees)||!db.employees.length)return;
@@ -473,6 +480,23 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
    renderAll();
   }
   window.ailcafSupabaseReady=true;
+  if(isSuperAdmin){
+   let pending=document.getElementById("pendingRegistrationPanel");
+   if(!pending){
+    pending=document.createElement("div");pending.id="pendingRegistrationPanel";pending.className="panel";
+    pending.innerHTML='<div class="panel-head"><h3>Registrazioni in attesa di approvazione</h3></div><div id="pendingRegistrationList" class="note">Caricamento…</div>';
+    const employeeView=document.getElementById("employees");employeeView.insertBefore(pending,employeeView.firstChild);
+   }
+   const {data:waiting,error:waitingError}=await api.from("user_profiles").select("user_id,employee_id,app_role,area").eq("active",false);
+   const list=document.getElementById("pendingRegistrationList");
+   if(waitingError)list.textContent="Impossibile caricare le registrazioni in attesa.";
+   else if(!waiting.length)list.textContent="Nessuna registrazione in attesa.";
+   else {
+    const ids=waiting.map(x=>x.employee_id).filter(Boolean);
+    const {data:people}=await api.from("employees").select("id,first_name,last_name,email").in("id",ids);
+    list.innerHTML=waiting.map(p=>{const e=(people||[]).find(x=>x.id===p.employee_id);return '<div class="actions" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><span><b>'+((e?.first_name||"")+' '+(e?.last_name||""))+'</b> · '+(e?.email||"e-mail non trovata")+'</span><button class="btn orange small" onclick="ailcafApproveUser(\''+p.user_id+'\').then(()=>location.reload()).catch(e=>alert(e.message))">Approva accesso</button></div>'}).join("");
+   }
+  }
   gate.hidden=true;document.body.classList.add("auth-ok");
   document.getElementById("authUserLabel").textContent=session.user.email+" · "+(isSuperAdmin?"Super Admin":"Dipendente");
   return true;
