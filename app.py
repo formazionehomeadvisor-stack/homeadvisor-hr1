@@ -414,12 +414,28 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
  async function authorize(session){
   if(!session){document.body.classList.remove("auth-ok");gate.hidden=false;return false;}
   const api=initClient();
-  const {data:profile,error}=await api.from("user_profiles").select("app_role,active").eq("user_id",session.user.id).maybeSingle();
-  if(error||!profile||profile.active!==true||profile.app_role!=="super_admin"){
+  const {data:profile,error}=await api.from("user_profiles").select("app_role,active,employee_id,area").eq("user_id",session.user.id).maybeSingle();
+  if(error||!profile||profile.active!==true||!["super_admin","dipendente"].includes(profile.app_role)){
    await api.auth.signOut();
    document.body.classList.remove("auth-ok");gate.hidden=false;
-   showError(profile&&!profile.active ? "Registrazione ricevuta: l'accesso deve essere attivato dal Super Admin. Per ora il gestionale è abilitato solo al Super Admin." : "Account non autorizzato. Verifica che il Super Admin abbia già inserito la tua anagrafica con la stessa e-mail.");
+   showError(profile&&!profile.active ? "Registrazione ricevuta: il Super Admin deve ancora attivare il tuo account." : "Account non autorizzato o ruolo non ancora abilitato.");
    return false;
+  }
+  const isSuperAdmin=profile.app_role==="super_admin";
+  if(!isSuperAdmin){
+   if(!profile.employee_id){await api.auth.signOut();showError("Account non associato a una scheda dipendente.");return false;}
+   const {data:ownEmployee,error:ownError}=await api.from("employees").select("*").eq("id",profile.employee_id).maybeSingle();
+   if(ownError||!ownEmployee){await api.auth.signOut();showError("Non è stato possibile caricare la tua anagrafica.");return false;}
+   db.employees=[{id:ownEmployee.id,name:ownEmployee.first_name||"",surname:ownEmployee.last_name||"",tax:ownEmployee.tax_code||"",email:ownEmployee.email||"",phone:ownEmployee.phone||"",office:ownEmployee.site||"",start:ownEmployee.hire_date||"",role:ownEmployee.job_title||"",area:ownEmployee.area||"",contractType:ownEmployee.contract_type||"",ral:"",status:ownEmployee.employment_status||"",address:ownEmployee.address||"",civic:ownEmployee.civic||"",cap:ownEmployee.postal_code||"",city:ownEmployee.city||"",province:ownEmployee.province||"",access:"Dipendente",durationType:ownEmployee.duration_type||"",months:ownEmployee.duration_months||null,end:ownEmployee.contract_end_date||"",hours:ownEmployee.weekly_hours||"",notes:""}];
+   db.leaves=[];localStorage.setItem(KEY,JSON.stringify(db));
+   document.querySelectorAll("nav button").forEach(b=>b.style.display=b.dataset.view==="personal"?"":"none");
+   document.querySelectorAll("section.view").forEach(v=>v.style.display=v.id==="personal"?"":"none");
+   const personalSelect=document.getElementById("personalEmployee");
+   personalSelect.innerHTML='<option value="'+ownEmployee.id+'">La mia scheda</option>';personalSelect.value=ownEmployee.id;
+   const panel=personalSelect.closest(".panel");if(panel)panel.style.display="none";
+   document.querySelectorAll("#personalContent .personal-card").forEach(x=>x.remove());
+   document.querySelector("#personal .sub").textContent="La tua area personale";
+   document.querySelector("#personalContent").innerHTML='<div class="personal-card"><h3>'+String(ownEmployee.first_name||"")+' '+String(ownEmployee.last_name||"")+'</h3><p class="note">'+String(ownEmployee.job_title||"")+' · '+String(ownEmployee.site||"")+'</p><p><b>E-mail:</b> '+String(ownEmployee.email||"")+'</p><p><b>Area:</b> '+String(ownEmployee.area||"")+'</p><p><b>Contratto:</b> '+String(ownEmployee.contract_type||"Non indicato")+' · <b>Stato:</b> '+String(ownEmployee.employment_status||"")+'</p></div><div class="personal-card"><h3>Richieste ferie e permessi</h3><p class="note">La gestione delle richieste sarà attivata quando verrà completata la sincronizzazione sicura delle richieste HR.</p></div>';
   }
   // Sincronizzazione iniziale anagrafica: il browser viene migrato solo se il database è vuoto.
   const employeeMapToDb=e=>({
@@ -458,7 +474,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
   }
   window.ailcafSupabaseReady=true;
   gate.hidden=true;document.body.classList.add("auth-ok");
-  document.getElementById("authUserLabel").textContent=session.user.email+" · Super Admin";
+  document.getElementById("authUserLabel").textContent=session.user.email+" · "+(isSuperAdmin?"Super Admin":"Dipendente");
   return true;
  }
  document.getElementById("showRegister").addEventListener("click",()=>{
