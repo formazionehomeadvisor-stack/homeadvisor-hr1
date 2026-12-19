@@ -1,0 +1,19 @@
+name: AILCAF Keep Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Check AILCAF on Render
+        run: |
+          curl --fail --location --silent --show-error \
+            --retry 2 --retry-delay 5 --max-time 25 \
+            --output /dev/null \
+            --write-out "AILCAF HTTP status: %{http_code}\n" \
+            https://homeadvisor-hr1.onrender.com/
