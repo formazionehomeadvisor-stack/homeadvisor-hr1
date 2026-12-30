@@ -206,7 +206,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="panel"><div class="panel-head"><h3>Registro richieste</h3></div><div class="table-wrap" id="leaveTable"></div></div>
 </section>
 <section id="payroll" class="view">
-<div class="page-title"><div><h2>Simulatore busta paga</h2><div class="sub">Stima del netto dipendente e del costo complessivo aziendale</div></div><button class="btn light" onclick="window.print()">Stampa / Salva PDF</button></div>
+<div class="page-title"><div><h2>Simulatore busta paga</h2><div class="sub">Stima del netto dipendente e del costo complessivo aziendale</div></div><div class="actions"><button class="btn orange" onclick="downloadSimulatorPdf()">Scarica PDF</button><button class="btn light" id="pdfAllBtnPayroll" style="display:none" onclick="downloadAllEstrattiPdf()">Scarica PDF tutti</button><button class="btn light" onclick="window.print()">Stampa</button></div></div>
 <div class="panel"><div class="panel-head"><h3>Reparto</h3></div>
 <div class="actions">
 <button class="btn light" type="button" id="deptBtnUfficio" onclick="setPayrollDept('Dipendente Ufficio')">Dipendente Ufficio</button>
@@ -1154,7 +1154,9 @@ function renderPersonalDashboard(el){
  if(s.view!=='entry'){
   el.innerHTML=head
    +'<div class="dash-actions"><button class="btn orange" onclick="personalSession.entryMode=\'simula\';personalSession.simEntry=null;personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button>'
-   +'<button class="btn orange" onclick="personalSession.entryMode=\'registra\';personalSession.simEntry=null;personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Registra giornata</button></div>'
+   +'<button class="btn orange" onclick="personalSession.entryMode=\'registra\';personalSession.simEntry=null;personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Registra giornata</button>'
+   +'<button class="btn light" onclick="downloadOwnEstrattoPdf()">Scarica PDF</button>'
+   +(canDownloadAllPdf()?'<button class="btn light" onclick="downloadAllEstrattiPdf()">Scarica PDF tutti</button>':'')+'</div>'
    +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.objEditing=false;personalSession.date=this.value===\''+today.slice(0,7)+'\'?\''+today+'\':this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
    +'<p class="note" id="pdStatus"></p>'
    +objectiveGroupsHtml()
@@ -1204,7 +1206,7 @@ function renderPersonalDashboard(el){
   +(isObj?'':'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>')+'</div>'
   +objectiveGroupsHtml()
   +boxesHtml
-  +'<div class="actions" style="margin-top:12px">'+(isSim?'<button class="btn orange" onclick="simulatePersonalDay()">Calcola simulazione</button>':'<button class="btn orange" onclick="savePersonalDay()">Salva giornata</button>')+'</div>'
+  +'<div class="actions" style="margin-top:12px">'+(isSim?'<button class="btn orange" onclick="simulatePersonalDay()">Calcola simulazione</button>':'<button class="btn orange" onclick="savePersonalDay()">Salva giornata</button>')+'<button class="btn light" onclick="downloadOwnEstrattoPdf()">Scarica PDF</button>'+(canDownloadAllPdf()?'<button class="btn light" onclick="downloadAllEstrattiPdf()">Scarica PDF tutti</button>':'')+'</div>'
   +'<p class="note" id="pdStatus"></p>'
   +'<div id="pdSummary"></div></div>';
  renderPersonalSummary();
@@ -1309,6 +1311,130 @@ function fillSimulatorFromProduction(e){
  set('rUfficiObj',obj.ufficiObj);set('rBonusVar',obj.bonusVar);
 }
 
+
+// ===== Scarica PDF estratto =====
+// Damiano (admin/super admin) e Francesca (scope full) scaricano insieme
+// gli estratti di tutti in un unico PDF; gli altri solo il proprio.
+function canDownloadAllPdf(){
+ if(['super_admin','admin'].includes(window.ailcafAppRole))return true;
+ if(window.ailcafScope==='full')return true;
+ if(personalSession&&personalSession.employee&&personalSession.employee.role==='Direttrice CAF')return true;
+ return false;
+}
+function updatePdfAllButtons(){
+ const b=document.getElementById('pdfAllBtnPayroll');
+ if(b)b.style.display=canDownloadAllPdf()?'':'none';
+}
+function pdfMonthLabel(month){
+ const d=new Date(month+'-01T12:00:00');
+ return isNaN(d)?month:d.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+}
+function estrattoData(employee,production,objectives,month,sim){
+ const saved=(objectives||{})[month]||{};
+ const obj={utility:+saved.utility||0,eu:+saved.eu||0,card:+saved.card||0,persUtility:+saved.persUtility||0,persEu:+saved.persEu||0,persCard:+saved.persCard||0};
+ const prod=sim?Object.assign({},production,{[sim.date]:sim.entry}):(production||{});
+ const t=monthTotals(prod,month);
+ const lines=[['Nome',employee.name+' '+employee.surname],['Ruolo',employee.role||'—'],['Ufficio',employee.office||'—'],['Mese',pdfMonthLabel(month)]];
+ if(sim)lines.push(['Tipo','Simulazione libera — niente salvato']);
+ let total=null;
+ if(ROLE_ORDER.includes(employee.role)){
+  const inp=Object.assign({},t,{ufficiObj:sim&&sim.extra&&sim.extra.ufficiObj!==undefined?sim.extra.ufficiObj:(+saved.ufficiObj||0),bonusVar:sim&&sim.extra&&sim.extra.bonusVar!==undefined?sim.extra.bonusVar:(+saved.bonusVar||0),obj});
+  const r=computeRete(employee.role,inp,db.commissions);
+  total=r.total;
+  const objText=[obj.utility?'Utility '+obj.utility:'',obj.eu?'Extra Utility '+obj.eu:'',obj.card?'Card '+obj.card:'',obj.persUtility?'Utility personale '+obj.persUtility:'',obj.persEu?'Extra Utility personale '+obj.persEu:'',obj.persCard?'Card personale '+obj.persCard:''].filter(Boolean).join(' · ');
+  lines.push(['Obiettivi del mese',objText||'Non impostati']);
+  lines.push(['Numeri del mese','Utility '+t.ctr+' · Extra Utility '+t.eu+' · Card '+r.cardTot+(employee.role==='Local Manager'?' · Personale Utility '+t.persGettoni+' · Extra Utility '+t.persEu+' · Card '+t.persCard:'')]);
+  lines.push(['Riepilogo provvigioni','']);
+  r.rows.filter(([l,a])=>a===null||a!==0).forEach(([l,a])=>lines.push(a===null?[l,'']:[l,money(a)]));
+  lines.push(['TOTALE',money(r.total)]);
+ }else{
+  lines.push(['Estratto','Per questo ruolo non è previsto il calcolo provvigioni Rete Vendita; la busta paga si simula dal Simulatore busta paga.']);
+ }
+ const days=Object.entries(prod||{}).filter(([d])=>d.startsWith(month)).sort();
+ if(days.length){
+  lines.push(['Giornate registrate','']);
+  days.forEach(([d,en])=>{
+   const txt=prodFieldsForRole(employee.role).filter(f=>+en[f.key]>0).map(f=>f.label+' '+(+en[f.key])).join(' · ')||'—';
+   lines.push([d.split('-').reverse().join('/'),txt]);
+  });
+ }
+ return {lines,total};
+}
+function buildEstrattoPdf(pages,fileName){
+ if(!window.jspdf||!window.jspdf.jsPDF){alert('Generatore PDF non caricato. Ricarica la pagina.');return null}
+ const doc=new window.jspdf.jsPDF();
+ pages.forEach((page,idx)=>{
+  if(idx>0)doc.addPage();
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(23,63,112);
+  doc.text('AILCAF',18,20);
+  doc.setFontSize(14);doc.setTextColor(30,30,30);
+  doc.text(doc.splitTextToSize(page.title,174),18,32);
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+  let y=46;
+  page.lines.forEach(([k,v])=>{
+   const text=v===''||v===null||v===undefined?String(k):String(k)+': '+String(v);
+   const wrapped=doc.splitTextToSize(text,174);
+   if(y+wrapped.length*6>278){doc.addPage();y=20}
+   if(v===''||v===null||v===undefined){doc.setFont('helvetica','bold');doc.text(wrapped,18,y);doc.setFont('helvetica','normal');}
+   else doc.text(wrapped,18,y);
+   y+=wrapped.length*6+3;
+  });
+ });
+ doc.save(fileName);
+ return doc;
+}
+function pdfFilePart(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'')}
+function downloadOwnEstrattoPdf(){
+ const s=personalSession;if(!s){alert('Apri prima la tua dashboard.');return}
+ const sim=(s.entryMode==='simula'&&s.simEntry)?{date:s.simDate,entry:s.simEntry,extra:s.simExtra}:null;
+ const data=estrattoData(s.employee,s.production,s.objectives,s.month,sim);
+ buildEstrattoPdf([{title:'Estratto '+(sim?'simulato ':'')+pdfMonthLabel(s.month),lines:data.lines}],
+  'Estratto_'+pdfFilePart(s.employee.name)+'_'+pdfFilePart(s.employee.surname)+'_'+s.month+'.pdf');
+}
+function downloadSimulatorPdf(){
+ const id=document.getElementById('deptEmployee')?.value;
+ const e=(db.employees||[]).find(x=>x.id===id);
+ const month=document.getElementById('deptMonth')?.value||dateKey(new Date()).slice(0,7);
+ const role=document.getElementById('deptRole')?.value||(e?e.role:'');
+ const employee=e||{name:'Simulazione',surname:'',role,office:''};
+ let lines;
+ if(payrollDept==='Rete Vendita'&&ROLE_ORDER.includes(role)){
+  const inp=reteInputs();const r=computeRete(role,inp,db.commissions);
+  lines=[['Nome',employee.name+' '+employee.surname],['Ruolo',role],['Ufficio',employee.office||'—'],['Mese',pdfMonthLabel(month)],['Tipo','Simulazione'],
+   ['Numeri','Utility '+inp.ctr+' · Extra Utility '+inp.eu+' · Card '+r.cardTot+(role==='Local Manager'?' · Personale Utility '+inp.persGettoni+' · Extra Utility '+inp.persEu+' · Card '+inp.persCard:'')],
+   ['Riepilogo provvigioni','']];
+  r.rows.filter(([l,a])=>a===null||a!==0).forEach(([l,a])=>lines.push(a===null?[l,'']:[l,money(a)]));
+  lines.push(['TOTALE',money(r.total)]);
+ }else{
+  const pe=(db.employees||[]).find(x=>x.id===document.getElementById('pEmployee')?.value);
+  lines=[['Nome',pe?pe.name+' '+pe.surname:employee.name+' '+employee.surname],['Ruolo',document.getElementById('pRole')?.value||role],['Reparto',payrollDept],['Mese',pdfMonthLabel(month)],['Tipo','Simulazione busta paga'],
+   ['Lordo mensile full-time',money(Number(document.getElementById('pGross')?.value)||0)],
+   ['Netto mensile stimato',document.getElementById('pNetMonthly')?.textContent||'—'],
+   ['Nota','Simulazione indicativa, non cedolino ufficiale.']];
+ }
+ buildEstrattoPdf([{title:'Estratto simulato '+pdfMonthLabel(month),lines}],
+  'Estratto_'+pdfFilePart(employee.name)+'_'+pdfFilePart(employee.surname)+'_'+month+'.pdf');
+}
+function downloadAllEstrattiPdf(){
+ if(!canDownloadAllPdf()){alert('Il PDF con tutti gli estratti è disponibile solo per Damiano e Francesca. Puoi scaricare il tuo estratto con Scarica PDF.');return}
+ const payrollActive=document.querySelector('#payroll.active');
+ const month=(payrollActive?(document.getElementById('deptMonth')?.value||''):'')||(personalSession&&personalSession.month)||document.getElementById('deptMonth')?.value||dateKey(new Date()).slice(0,7);
+ const people=(db.employees||[]).filter(e=>!isFired(e)&&e.surname!=='Test')
+  .sort((a,b)=>((ROLE_ORDER.indexOf(a.role)<0?99:ROLE_ORDER.indexOf(a.role))-(ROLE_ORDER.indexOf(b.role)<0?99:ROLE_ORDER.indexOf(b.role)))||String(a.surname).localeCompare(String(b.surname)));
+ if(!people.length){alert('Nessun dipendente in anagrafica.');return}
+ const pages=[];const summary=[];
+ people.forEach(e=>{
+  const own=personalSession&&personalSession.employee&&personalSession.employee.id===e.id;
+  const acc=own?{production:personalSession.production,objectives:personalSession.objectives}:employeeAccount(e);
+  const data=estrattoData(e,acc.production||{},acc.objectives||{},month,null);
+  summary.push([e.surname+' '+e.name+' — '+e.role,data.total===null?'—':money(data.total)]);
+  pages.push({title:'Estratto '+pdfMonthLabel(month)+' — '+e.name+' '+e.surname,lines:data.lines});
+ });
+ const cover={title:'Estratti '+pdfMonthLabel(month),lines:[['Dipendenti e agenti inclusi',people.length],['Licenziati','Esclusi'],['Riepilogo','']].concat(summary)};
+ buildEstrattoPdf([cover].concat(pages),'Estratti_AILCAF_'+month+'.pdf');
+}
+updatePdfAllButtons();
+
 renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
 </script>
 
@@ -1370,7 +1496,7 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
    durationType:e.duration_type||"Indeterminato",months:e.duration_months||null,end:e.contract_end_date||"",
    hours:e.weekly_hours==null?"":String(e.weekly_hours),notes:e.notes||""
   });
-  window.ailcafApi=api;window.ailcafAppRole=profile.app_role;window.ailcafUserEmail=session.user.email;{const cp=document.getElementById("commissionPanel");if(cp)cp.style.display=["super_admin","admin"].includes(profile.app_role)?"":"none";}
+  window.ailcafApi=api;window.ailcafAppRole=profile.app_role;if(typeof updatePdfAllButtons==="function")updatePdfAllButtons();window.ailcafUserEmail=session.user.email;{const cp=document.getElementById("commissionPanel");if(cp)cp.style.display=["super_admin","admin"].includes(profile.app_role)?"":"none";}
   window.ailcafApproveUser=async function(userId){
    const {error}=await api.from("user_profiles").update({active:true}).eq("user_id",userId);
    if(error)throw error;
@@ -1462,7 +1588,7 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
     const data=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(data.error||"Username o password non corrette");
     if(data.scope){
-     window.ailcafReadOnlyFull=true;document.body.classList.add("scoped-readonly");
+     window.ailcafReadOnlyFull=true;window.ailcafScope=data.scope;document.body.classList.add("scoped-readonly");
      if(Array.isArray(data.employees)){db.employees=data.employees;}
      db.contracts=[];db.leaves=[];db.documents=[];db.attendance=[];
      const allowed=data.scope==="full"?null:["dashboard","employees","payroll","personal"];
@@ -1733,7 +1859,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "obiettivi-mensili"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "scarica-pdf-estratto-tutti"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
