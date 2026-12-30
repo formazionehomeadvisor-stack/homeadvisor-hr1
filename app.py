@@ -303,7 +303,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="field"><label>Ruolo aziendale *</label><select id="eRole" required onchange="syncAreaFromRole()">
 <option value="">Seleziona ruolo</option>
 <optgroup label="Dipendente Ufficio"><option>Operatore telefonico</option><option>Supervisore</option><option>Segretaria</option></optgroup><optgroup label="Centralino e Backoffice"><option>Centralinista</option><option>Operatore Call Center</option><option>Responsabile Centralino</option><option>Addetto Back Office</option><option>Responsabile Back Office</option><option>HR</option><option>Amministrazione</option></optgroup>
-<optgroup label="Rete Vendita — piramide a salire (dal più basso al più alto)"><option>Family Advisor</option><option>Dipendente CAF</option><option>Local Manager</option><option>Regional Manager</option><option>Direttore Sviluppo Rete (DS Rete)</option><option>Direttore Sviluppo CAF (DS CAF)</option><option>Direttore Commerciale Utility (DC Utility)</option><option>Direttore Sviluppo Extra Utility (DS Extra Utility)</option><option>Direttore Commerciale Extra Utility (DC Extra Utility)</option><option>Direttore Commerciale CAF (DC CAF)</option><option>Direttore Vendite (DV)</option><option>Direttore Generale (DG)</option><option>Presidente (PRES)</option></optgroup>
+<optgroup label="Rete Vendita — piramide a salire (dal più basso al più alto)"><option>Family Advisor</option><option>Dipendente CAF</option><option>Local Manager</option><option>Regional Manager</option><option>Direttore Sviluppo Rete (DS Rete)</option><option>Direttore Sviluppo CAF (DS CAF)</option><option>Direttore Commerciale Utility (DC Utility)</option><option>Direttore Sviluppo Extra Utility (DS Extra Utility)</option><option>Direttore Commerciale Extra Utility (DC Extra Utility)</option><option>Direttore Commerciale CAF (DC CAF)</option><option>Direttrice CAF</option><option>Direttore Vendite (DV)</option><option>Direttore Generale (DG)</option><option>Presidente (PRES)</option></optgroup>
 <optgroup label="Altri ruoli"><option>Team Leader</option><option>Assistant Manager</option><option>Direttore Generale</option><option>Direttore Commerciale CAF</option><option>Direttore Commerciale Extrautility</option><option>Direttore Commerciale Utility</option><option>Direttore Sviluppo Rete</option><option>Direttore Sviluppo CAF</option><option>Direttore Vendite</option><option>Direttore Commerciale</option><option>Dipendente Ufficio</option></optgroup>
 </select></div>
 <div class="field"><label>Profilo di accesso *</label><select id="eAccess" required><option value="">Seleziona profilo</option><option>Super Admin</option><option>Admin</option><option>Programmatore</option><option>HR</option><option>Supervisor</option><option>Dipendente</option></select></div>
@@ -389,7 +389,7 @@ function del(arr,id,label){if(!confirm('Eliminare '+label+'?'))return;if(arr==='
 function status(s){let cl=s==='Attivo'||s==='Approvata'?'green':s==='In attesa'||s==='In prova'||s==='In scadenza'?'orange':s==='Rifiutata'||s==='Cessato'||s==='Licenziato'?'red':'';return '<span class="pill '+cl+'">'+esc(s)+'</span>'}
 function renderEmployees(){let q=(document.getElementById('employeeSearch')?.value||'').toLowerCase();let showF=document.getElementById('showFired')?.checked;let rows=db.employees.filter(e=>(showF||!isFired(e))&&(()=>{const oc=officeContactsFor(e);return (e.name+' '+e.surname+' '+e.area+' '+e.role+' '+e.access+' '+e.office+' '+(e.phone||'')+' '+(e.email||'')+' '+oc.phone+' '+oc.email+' '+(e.status||'')).toLowerCase().includes(q)})()).sort((a,b)=>{const ia=ROLE_ORDER.indexOf(a.role),ib=ROLE_ORDER.indexOf(b.role);return (ia<0?99:ia)-(ib<0?99:ib)||(a.surname+a.name).localeCompare(b.surname+b.name,'it')});
  const contact=(v,type)=>v?'<a class="contact-link" href="'+type+':'+esc(String(v).replace(/\s/g,''))+'">'+esc(v)+'</a>':'<span class="note">da inserire</span>';
- document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Cellulare / Email</th><th>Ruolo</th><th>Ufficio di competenza</th><th>Contatti ufficio</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>{const oc=officeContactsFor(e);return '<tr'+(isFired(e)?' style="opacity:.55"':'')+'><td><b>'+esc(e.surname+' '+e.name)+'</b>'+(isFired(e)?' <span class="pill red">Licenziato</span>':'')+'<br><span class="note">'+esc(e.area||'Rete Vendita')+' · '+esc(e.access||'Dipendente')+'</span></td><td>'+contact(e.phone,'tel')+'<br>'+contact(e.email,'mailto')+'</td><td>'+esc(e.role)+'</td><td><b>'+esc(e.office||'Da assegnare')+'</b>'+(oc.address?'<br><span class="note">'+esc(oc.address)+'</span>':'')+'</td><td>'+contact(oc.phone,'tel')+'<br>'+contact(oc.email,'mailto')+'</td><td>'+status(e.status)+'</td><td><div class="actions"><button class="btn light small" onclick="openEmployee(&quot;'+e.id+'&quot;)">Modifica</button>'+(!isFired(e)&&ROLE_ORDER.includes(e.role)?'<button class="btn orange small" onclick="sendCredentials(&quot;'+e.id+'&quot;)">Invia credenziali</button>':'')+(isFired(e)?'<button class="btn light small" onclick="setEmployeeStatus(&quot;'+e.id+'&quot;,&quot;Attivo&quot;)">Riattiva</button>':'<button class="btn light small" onclick="setEmployeeStatus(&quot;'+e.id+'&quot;,&quot;Licenziato&quot;)">Licenzia</button>')+'<button class="btn danger small" onclick="del(&quot;employees&quot;,&quot;'+e.id+'&quot;,&quot;dipendente&quot;)">Elimina</button></div></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
+ document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Cellulare / Email</th><th>Ruolo</th><th>Ufficio di competenza</th><th>Contatti ufficio</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>{const oc=officeContactsFor(e);return '<tr'+(isFired(e)?' style="opacity:.55"':'')+'><td><b>'+esc(e.surname+' '+e.name)+'</b>'+(isFired(e)?' <span class="pill red">Licenziato</span>':'')+'<br><span class="note">'+esc(e.area||'Rete Vendita')+' · '+esc(e.access||'Dipendente')+'</span></td><td>'+contact(e.phone,'tel')+'<br>'+contact(e.email,'mailto')+'</td><td>'+esc(e.role)+'</td><td><b>'+esc(e.office||'Da assegnare')+'</b>'+(oc.address?'<br><span class="note">'+esc(oc.address)+'</span>':'')+'</td><td>'+contact(oc.phone,'tel')+'<br>'+contact(oc.email,'mailto')+'</td><td>'+status(e.status)+'</td><td><div class="actions">'+(window.ailcafReadOnlyFull?'':'<button class="btn light small" onclick="openEmployee(&quot;'+e.id+'&quot;)">Modifica</button>'+(!isFired(e)&&(ROLE_ORDER.includes(e.role)||['Admin','Super Admin'].includes(e.access))&&!window.ailcafReadOnlyFull?'<button class="btn orange small" onclick="sendCredentials(&quot;'+e.id+'&quot;)">Invia credenziali</button>':'')+(isFired(e)?'<button class="btn light small" onclick="setEmployeeStatus(&quot;'+e.id+'&quot;,&quot;Attivo&quot;)">Riattiva</button>':'<button class="btn light small" onclick="setEmployeeStatus(&quot;'+e.id+'&quot;,&quot;Licenziato&quot;)">Licenzia</button>')+'<button class="btn danger small" onclick="del(&quot;employees&quot;,&quot;'+e.id+'&quot;,&quot;dipendente&quot;)">Elimina</button>')+'</div></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
 function renderContracts(){let el=document.getElementById('contractTable');el.innerHTML=db.contracts.length?'<table><thead><tr><th>Dipendente</th><th>Tipologia</th><th>Inquadramento</th><th>Inizio / Fine</th><th>RAL</th><th>Stato</th><th></th></tr></thead><tbody>'+db.contracts.map(c=>'<tr><td>'+esc(empName(c.employee))+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.level)+'</td><td>'+esc(c.start)+' / '+esc(c.end)+'</td><td>'+ (c.ral?'€ '+esc(c.ral):'—')+'</td><td>'+status(c.status)+'</td><td><button class="btn danger small" onclick="del(&quot;contracts&quot;,&quot;'+c.id+'&quot;,&quot;contratto&quot;)">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun contratto registrato.</div>'}
 function renderLeaves(){let el=document.getElementById('leaveTable');el.innerHTML=db.leaves.length?'<table><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Quantità</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+db.leaves.map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+esc(l.quantity)+'</td><td>'+status(l.status)+'</td><td><div class="actions"><button class="btn light small" onclick="setLeave(&quot;'+l.id+'&quot;,&quot;Approvata&quot;)">Approva</button><button class="btn light small" onclick="setLeave(&quot;'+l.id+'&quot;,&quot;Rifiutata&quot;)">Rifiuta</button><button class="btn danger small" onclick="del(&quot;leaves&quot;,&quot;'+l.id+'&quot;,&quot;richiesta&quot;)">Elimina</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>'}
 function setLeave(id,s){let l=db.leaves.find(x=>x.id===id);if(l){l.status=s;save()}}
@@ -399,7 +399,7 @@ function renderDocuments(){let el=document.getElementById('documentTable');el.in
 function downloadContractPdf(id){const c=db.contracts.find(x=>x.id===id);if(!c)return;const e=db.employees.find(x=>x.id===c.employee);makePdf('Riepilogo contratto',[['Dipendente',e?e.name+' '+e.surname:''],['Tipologia',c.type],['Durata',c.durationType],['Inquadramento',c.level],['Inizio',c.start],['Fine',c.end],['RAL',c.ral],['Ore settimanali',c.hours],['Stato',c.status]],'Contratto.pdf')}
 function generatePayrollPdf(){const id=document.getElementById('pEmployee').value;if(!id){alert('Seleziona il dipendente prima di generare la busta paga.');return}const e=db.employees.find(x=>x.id===id);const lines=[['Dipendente',e.name+' '+e.surname],['Codice fiscale',e.tax],['Periodo',new Date().toLocaleDateString('it-IT',{month:'long',year:'numeric'})],['Lordo mensile',pGross.value+' €'],['Mensilità',pMonths.value],['Netto mensile stimato',document.getElementById('pNetMonthly').textContent],['Nota','Simulazione indicativa, non cedolino ufficiale.']];const pdf=makePdf('Simulazione busta paga',lines,'Busta_paga_'+e.surname+'.pdf');if(!pdf)return;db.documents.push({id:crypto.randomUUID(),employee:id,type:'Busta paga',date:new Date().toISOString().slice(0,10),name:'Busta paga simulata - '+new Date().toLocaleDateString('it-IT',{month:'long',year:'numeric'}),notes:'Simulazione indicativa, non cedolino ufficiale.',fileData:pdf.output('datauristring'),fileName:'Busta_paga_'+e.surname+'.pdf'});save();alert('PDF archiviato nella scheda documentale di '+e.name+' '+e.surname+'.')}
 // ===== Reparti, ruoli, provvigioni, simulatore Rete Vendita =====
-const ROLE_ORDER=['Family Advisor','Dipendente CAF','Local Manager','Regional Manager','Direttore Sviluppo Rete (DS Rete)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo Extra Utility (DS Extra Utility)','Direttore Commerciale Extra Utility (DC Extra Utility)','Direttore Commerciale CAF (DC CAF)','Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'];
+const ROLE_ORDER=['Family Advisor','Dipendente CAF','Local Manager','Regional Manager','Direttore Sviluppo Rete (DS Rete)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo Extra Utility (DS Extra Utility)','Direttore Commerciale Extra Utility (DC Extra Utility)','Direttore Commerciale CAF (DC CAF)','Direttrice CAF','Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'];
 // Valori dal piano compensi completo + riepilogo fissi/bonus Family/Local.
 // Reparti: DC/DS CAF solo Card; DC/DS Extra Utility solo Extra Utility; DC Utility/DS Rete solo Utility;
 // Local, Family, Regional, DV, DG, PRES su tutto (Utility + Extra Utility + Card).
@@ -414,6 +414,7 @@ const DEFAULT_COMMISSIONS={
  'Direttore Sviluppo Extra Utility (DS Extra Utility)':{fisso:1500,soglia:0,fissoSopra:1500,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
  'Direttore Commerciale Extra Utility (DC Extra Utility)':{fisso:2500,soglia:0,fissoSopra:2500,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
  'Direttore Commerciale CAF (DC CAF)':{fisso:2500,soglia:0,fissoSopra:2500,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:7,cardGold:7,cardPlatinum:7,cardBusiness:7},
+ 'Direttrice CAF':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
  'Direttore Vendite (DV)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:0,euObj:0,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
  'Direttore Generale (DG)':{fisso:5000,soglia:0,fissoSopra:5000,utility:5,utilitySopra:5,eu:15,euObj:15,cardSilver:5,cardGold:5,cardPlatinum:5,cardBusiness:5},
  'Presidente (PRES)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:8,euObj:8,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3}
@@ -438,7 +439,7 @@ let payrollDept='Rete Vendita';
 function deptOf(e){
  if(!e)return payrollDept;
  if(e.area==='Dipendente Ufficio'||e.area==='Dipendente CAF'||e.area==='Rete Vendita')return e.area;
- if(e.role==='Dipendente CAF')return 'Dipendente CAF';
+ if(e.role==='Dipendente CAF'||e.role==='Direttrice CAF')return 'Dipendente CAF';
  if(ROLE_ORDER.includes(e.role)||e.area==='Rete')return 'Rete Vendita';
  return 'Dipendente Ufficio';
 }
@@ -748,6 +749,7 @@ const SEED_PEOPLE=[
  ['Roberto','Partoini','Direttore Commerciale Utility (DC Utility)','Direzione / Rete nazionale','','',''],
  ['Carmela','Pizza','Direttore Sviluppo CAF (DS CAF)','Direzione / Rete nazionale','c.pizza@ailcaf.ai','',''],
  ['Matteo','Cinti','Direttore Sviluppo Rete (DS Rete)','Direzione / Rete nazionale','','',''],
+ ['Francesca','Innocenti','Direttrice CAF','Direzione / Rete nazionale','','','Dashboard completa e simulazione busta paga di tutti','Admin','Dipendente CAF'],
  ['Samuele','Galasso','Local Manager','Cinisello / Milano1','','',''],
  ['Ilenia','Benatti','Local Manager','Curno / Bergamo','','',''],
  ['Damiano','Danieli','Local Manager','Palestrina','','',''],
@@ -782,18 +784,19 @@ const SEED_PEOPLE=[
 ];
 function seedUuid(str){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+str.charCodeAt(i),0x85ebca6b)>>>0}const x=(n,l)=>n.toString(16).padStart(l,'0').slice(-l);return x(h1,8)+'-'+x(h2,4)+'-4'+x(h1^h2,3)+'-a'+x(h2^0x9e37,3)+'-'+x(h1,8)+x(h2,4)}
 function ensureSeedEmployees(){
- if(localStorage.getItem('ailcaf_hr_seed_v3'))return 0;
+ if(localStorage.getItem('ailcaf_hr_seed_v4'))return 0;
  let changed=0;
  const aliases={'Enzo|':'Enzo|Campagnuolo','Stefano|':'Stefano|Girini','Carmen|Pizza':'Carmela|Pizza','Direttore Extra Utility':'Direttore Commerciale Extra Utility (DC Extra Utility)'};
  db.employees.forEach(e=>{const k=(e.name||'')+'|'+(e.surname||'');if(aliases[k]){const [n,sn]=aliases[k].split('|');e.name=n;e.surname=sn;changed++}if(aliases[e.role]){e.role=aliases[e.role];changed++}if(OFFICE_ALIASES[e.office]){e.office=OFFICE_ALIASES[e.office];changed++}});
  let deletedNames=[];try{deletedNames=JSON.parse(localStorage.getItem('ailcaf_hr_deleted')||'[]')}catch(_){}
- SEED_PEOPLE.forEach(([name,surname,role,office,email,phone,notes])=>{
+ SEED_PEOPLE.forEach(([name,surname,role,office,email,phone,notes,access,area])=>{
   if(deletedNames.includes((name+'|'+surname).toLowerCase()))return;
   const o=officeByName(office);
   const found=db.employees.find(e=>(e.name||'').toLowerCase()===name.toLowerCase()&&(e.surname||'').toLowerCase()===surname.toLowerCase());
   if(found){
    if(found.role!==role){found.role=role;changed++}
-   if(found.area!=='Rete Vendita'&&role!=='Dipendente CAF'){found.area='Rete Vendita';changed++}
+   const seedArea=area||'Rete Vendita';if(found.area!==seedArea){found.area=seedArea;changed++}
+   if(access&&found.access!==access){found.access=access;changed++}
    // Riempie solo i campi vuoti: mai sovrascrivere modifiche già fatte a mano.
    if(!found.office&&office){found.office=office;changed++}
    if(!found.email&&email){found.email=email;changed++}
@@ -806,7 +809,7 @@ function ensureSeedEmployees(){
    }
    return;
   }
-  db.employees.push({id:seedUuid(name+'|'+surname+'|'+role),name,surname,tax:'',email,phone,address:'',civic:'',cap:'',city:'',province:'',office,officePhone:o?o.phone:'',officeEmail:o?o.email:'',officeAddress:o?o.address:'',area:'Rete Vendita',role,access:'Dipendente',start:'',contractType:'',durationType:'Indeterminato',months:null,end:'',level:'',ral:'',hours:'',status:'Attivo',notes});
+  db.employees.push({id:seedUuid(name+'|'+surname+'|'+role),name,surname,tax:'',email,phone,address:'',civic:'',cap:'',city:'',province:'',office,officePhone:o?o.phone:'',officeEmail:o?o.email:'',officeAddress:o?o.address:'',area:area||'Rete Vendita',role,access:access||'Dipendente',start:'',contractType:'',durationType:'Indeterminato',months:null,end:'',level:'',ral:'',hours:'',status:'Attivo',notes});
   changed++;
  });
  // Contatti ufficio anche per anagrafiche già presenti non in elenco seed.
@@ -814,6 +817,7 @@ function ensureSeedEmployees(){
   if(!e.officePhone&&o.phone){e.officePhone=o.phone;changed++}
   if(!e.officeEmail&&o.email){e.officeEmail=o.email;changed++}
   if(!e.officeAddress&&o.address){e.officeAddress=o.address;changed++}});
+ localStorage.setItem('ailcaf_hr_seed_v4','1');
  localStorage.setItem('ailcaf_hr_seed_v3','1');
  localStorage.setItem('ailcaf_hr_seed_v2','1');
  if(changed)localStorage.setItem(KEY,JSON.stringify(db));
@@ -977,18 +981,19 @@ function generatePassword(){
 }
 async function sendCredentials(id){
  const e=db.employees.find(x=>x.id===id);if(!e)return;
- if(!ROLE_ORDER.includes(e.role)){alert('Account personale disponibile per Family, Local, Regional e Direttori.');return}
+ const fullAccess=['Admin','Super Admin'].includes(e.access)||e.role==='Direttrice CAF';
+ if(!ROLE_ORDER.includes(e.role)&&!fullAccess){alert('Account personale disponibile per Family, Local, Regional e Direttori.');return}
  const existing=employeeAccount(e);
  if(existing.username&&!confirm('Rigenerare le credenziali di '+e.name+' '+e.surname+'? La vecchia password smetterà di funzionare.'))return;
  const username=existing.username||slugUsername(e);
  const password=generatePassword();
  const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
  const hash=await sha256Hex(salt+':'+password);
- const account=Object.assign({},existing,{username,salt,hash,production:existing.production||{},objectives:existing.objectives||{}});
+ const account=Object.assign({},existing,{username,salt,hash,fullAccess,production:existing.production||{},objectives:existing.objectives||{}});
  e.notes=writeAccountNotes(e.notes,account);
  save();
  const link=location.origin+'/';
- const msg='Ciao '+e.name+', ecco le tue credenziali AILCAF.\nLink: '+link+'\nUsername: '+username+'\nPassword: '+password+'\nEntra ogni giorno e inserisci contratti, Extra Utility e Card fatti: lo stipendio si aggiorna da solo.';
+ const msg='Ciao '+e.name+', ecco le tue credenziali AILCAF.\nLink: '+link+'\nUsername: '+username+'\nPassword: '+password+'\n'+(fullAccess?'Entra per vedere la dashboard completa e simulare la busta paga di tutti.':'Entra ogni giorno e inserisci contratti, Extra Utility e Card fatti: lo stipendio si aggiorna da solo.');
  let box=document.getElementById('credentialsBox');
  if(!box){box=document.createElement('div');box.id='credentialsBox';box.className='panel';document.getElementById('employees').prepend(box)}
  const phone=String(e.phone||'').replace(/\D/g,'');
@@ -1289,6 +1294,17 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
     const res=await fetch("/api/personal/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:identity.toLowerCase(),password})});
     const data=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(data.error||"Username o password non corrette");
+    if(data.fullAccess){
+     window.ailcafReadOnlyFull=true;
+     if(Array.isArray(data.employees)&&data.employees.length){db.employees=data.employees;localStorage.setItem(KEY,JSON.stringify(db));}
+     document.querySelectorAll("nav button").forEach(b=>b.style.display="");
+     document.querySelectorAll("section.view").forEach(v=>v.style.display="");
+     const cp=document.getElementById("commissionPanel");if(cp)cp.style.display="none";
+     renderAll();showView("dashboard");
+     gate.hidden=true;document.body.classList.add("auth-ok");
+     document.getElementById("authUserLabel").textContent=data.employee.name+" "+data.employee.surname+" · "+data.employee.role+" · Dashboard completa";
+     return;
+    }
     startPersonalSession(data.employee,{production:data.production,objectives:data.objectives},{username:identity.toLowerCase(),password});
     document.querySelectorAll("nav button").forEach(b=>b.style.display=b.dataset.view==="personal"?"":"none");
     document.querySelectorAll("section.view").forEach(v=>v.style.display=v.id==="personal"?"":"none");
@@ -1373,7 +1389,7 @@ def _parse_account(notes):
 def _find_personal(username, password):
     rows = _supabase_request(
         "GET",
-        "employees?select=id,first_name,last_name,email,phone,site,job_title,notes,employment_status&limit=1000",
+        "employees?select=id,first_name,last_name,email,phone,site,office_phone,office_email,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
     ) or []
     for row in rows:
         _, account = _parse_account(row.get("notes"))
@@ -1401,7 +1417,8 @@ def personal_login():
         return jsonify({"error": "Servizio non raggiungibile, riprova"}), 502
     if not row:
         return jsonify({"error": "Username o password non corrette"}), 401
-    return jsonify({
+    payload = {
+        "fullAccess": bool(account.get("fullAccess")),
         "employee": {
             "id": row["id"],
             "name": row.get("first_name") or "",
@@ -1411,7 +1428,30 @@ def personal_login():
         },
         "production": account.get("production") or {},
         "objectives": account.get("objectives") or {},
-    })
+    }
+    if payload["fullAccess"]:
+        rows = _supabase_request(
+            "GET",
+            "employees?select=id,first_name,last_name,email,phone,site,office_phone,office_email,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
+        ) or []
+        employees = []
+        for r in rows:
+            _, acc = _parse_account(r.get("notes"))
+            employees.append({
+                "id": r["id"], "name": r.get("first_name") or "", "surname": r.get("last_name") or "",
+                "tax": "", "email": r.get("email") or "", "phone": r.get("phone") or "",
+                "office": r.get("site") or "", "officePhone": r.get("office_phone") or "",
+                "officeEmail": r.get("office_email") or "", "officeAddress": "",
+                "area": "Dipendente Ufficio" if r.get("area") == "call_center" else ("Dipendente CAF" if r.get("job_title") in ("Dipendente CAF", "Direttrice CAF") else "Rete"),
+                "role": r.get("job_title") or "", "access": r.get("access_profile") or "Dipendente",
+                "contractType": r.get("contract_type") or "",
+                "ral": "" if r.get("ral") is None else str(r.get("ral")),
+                "hours": "" if r.get("weekly_hours") is None else str(r.get("weekly_hours")),
+                "status": {"attivo": "Attivo", "in_prova": "In prova", "sospeso": "Sospeso", "cessato": "Licenziato"}.get(r.get("employment_status"), "Attivo"),
+                "notes": _ACCOUNT_MARKER + _json.dumps({"production": acc.get("production") or {}, "objectives": acc.get("objectives") or {}}),
+            })
+        payload["employees"] = employees
+    return jsonify(payload)
 
 
 @app.post("/api/personal/save")
@@ -1444,7 +1484,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "anagrafica-licenziato-elimina"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "francesca-innocenti-dashboard-completa"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
