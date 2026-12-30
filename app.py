@@ -1140,7 +1140,7 @@ function dashboardObjectivesHtml(){
   boxes.push(box('Rete',rows));
  }
  return '<h4 style="margin:14px 0 2px">Obiettivi mensili</h4>'
-  +'<p class="note">'+(fixed?'Obiettivi confermati per il mese selezionato. Per apportare variazioni, utilizzare Modifica obiettivi.':'Inserire gli obiettivi mensili personali e di squadra. All\'inizio di ogni mese gli obiettivi devono essere impostati nuovamente.')+'</p>'
+  +'<p class="note">'+(fixed?'Obiettivi confermati per il mese selezionato. Per apportare variazioni, utilizzare Modifica obiettivi.':'Inserire gli obiettivi mensili personali e di squadra.')+'</p>'
   +boxes.join('')
   +'<div class="dash-actions"><button class="btn orange" onclick="savePersonalObjectives()">Conferma obiettivi</button>'
   +'<button class="btn light" onclick="personalSession.objEditing=true;renderPersonalDashboard(document.getElementById(\'personalDash\'))">Modifica obiettivi</button></div>';
@@ -1733,7 +1733,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "obiettivi-testi-professionali"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "obiettivi-mensili"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
