@@ -61,6 +61,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 #authError{color:#bd3434;font-size:13px;margin-top:12px;min-height:18px}
 #authUserBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;color:#d9e6f4;font-size:13px}
 #authUserBar button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:7px;padding:6px 10px;cursor:pointer}
+body.scoped-readonly #attendanceForm,body.scoped-readonly #deptHoursForm,body.scoped-readonly button[onclick^="openEmployee"],body.scoped-readonly button[onclick^="openContract"],body.scoped-readonly button[onclick^="openLeave"],body.scoped-readonly button[onclick^="openDocument"]{display:none!important}
 /* Badge obiettivi sbloccati nel simulatore (a destra, niente popup) */
 .rete-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "rail" "results";gap:18px;align-items:start}
 .rete-results table{min-width:0;width:100%}.rete-results th,.rete-results td{overflow-wrap:anywhere;vertical-align:top}.rete-results td{white-space:nowrap}.contact-link{color:var(--blue);text-decoration:none;font-weight:700}
@@ -982,6 +983,7 @@ function generatePassword(){
 async function sendCredentials(id){
  const e=db.employees.find(x=>x.id===id);if(!e)return;
  const fullAccess=['Admin','Super Admin'].includes(e.access)||e.role==='Direttrice CAF';
+ const isDirector=['Direttore Sviluppo Rete (DS Rete)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo Extra Utility (DS Extra Utility)','Direttore Commerciale Extra Utility (DC Extra Utility)','Direttore Commerciale CAF (DC CAF)','Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'].includes(e.role);
  if(!ROLE_ORDER.includes(e.role)&&!fullAccess){alert('Account personale disponibile per Family, Local, Regional e Direttori.');return}
  const existing=employeeAccount(e);
  if(existing.username&&!confirm('Rigenerare le credenziali di '+e.name+' '+e.surname+'? La vecchia password smetterà di funzionare.'))return;
@@ -989,11 +991,11 @@ async function sendCredentials(id){
  const password=generatePassword();
  const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
  const hash=await sha256Hex(salt+':'+password);
- const account=Object.assign({},existing,{username,salt,hash,fullAccess,production:existing.production||{},objectives:existing.objectives||{}});
+ const account=Object.assign({},existing,{username,salt,hash,fullAccess,scope:fullAccess?'full':(isDirector?'rete':null),production:existing.production||{},objectives:existing.objectives||{}});
  e.notes=writeAccountNotes(e.notes,account);
  save();
  const link=location.origin+'/';
- const msg='Ciao '+e.name+', ecco le tue credenziali AILCAF.\nLink: '+link+'\nUsername: '+username+'\nPassword: '+password+'\n'+(fullAccess?'Entra per vedere la dashboard completa e simulare la busta paga di tutti.':'Entra ogni giorno e inserisci contratti, Extra Utility e Card fatti: lo stipendio si aggiorna da solo.');
+ const msg='Ciao '+e.name+', ecco le tue credenziali AILCAF.\nLink: '+link+'\nUsername: '+username+'\nPassword: '+password+'\n'+(fullAccess?'Entra per vedere la dashboard completa, anche Dipendenti CAF e Ufficio, e simulare la busta paga di tutti.':isDirector?'Entra per vedere dashboard e simulazione busta paga solo della tua rete.':'Entra ogni giorno e inserisci contratti, Extra Utility e Card fatti: lo stipendio si aggiorna da solo.');
  let box=document.getElementById('credentialsBox');
  if(!box){box=document.createElement('div');box.id='credentialsBox';box.className='panel';document.getElementById('employees').prepend(box)}
  const phone=String(e.phone||'').replace(/\D/g,'');
@@ -1294,15 +1296,21 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
     const res=await fetch("/api/personal/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:identity.toLowerCase(),password})});
     const data=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(data.error||"Username o password non corrette");
-    if(data.fullAccess){
-     window.ailcafReadOnlyFull=true;
-     if(Array.isArray(data.employees)&&data.employees.length){db.employees=data.employees;localStorage.setItem(KEY,JSON.stringify(db));}
-     document.querySelectorAll("nav button").forEach(b=>b.style.display="");
-     document.querySelectorAll("section.view").forEach(v=>v.style.display="");
+    if(data.scope){
+     window.ailcafReadOnlyFull=true;document.body.classList.add("scoped-readonly");
+     if(Array.isArray(data.employees)){db.employees=data.employees;}
+     db.contracts=[];db.leaves=[];db.documents=[];db.attendance=[];
+     const allowed=data.scope==="full"?null:["dashboard","employees","payroll","personal"];
+     document.querySelectorAll("nav button").forEach(b=>b.style.display=(!allowed||allowed.includes(b.dataset.view))?"":"none");
+     document.querySelectorAll("section.view").forEach(v=>v.style.display=(!allowed||allowed.includes(v.id))?"":"none");
      const cp=document.getElementById("commissionPanel");if(cp)cp.style.display="none";
-     renderAll();showView("dashboard");
+     startPersonalSession(data.employee,{production:data.production,objectives:data.objectives},{username:identity.toLowerCase(),password});
+     const selPanel=document.getElementById("personalEmployee")?.closest(".panel");if(selPanel)selPanel.style.display="none";
+     document.querySelector("#personal .sub").textContent="La tua dashboard";
+     document.getElementById("personalContent").innerHTML='<div id="personalDash"></div>';
+     renderAll();renderPersonalDashboard(document.getElementById("personalDash"));showView("dashboard");
      gate.hidden=true;document.body.classList.add("auth-ok");
-     document.getElementById("authUserLabel").textContent=data.employee.name+" "+data.employee.surname+" · "+data.employee.role+" · Dashboard completa";
+     document.getElementById("authUserLabel").textContent=data.employee.name+" "+data.employee.surname+" · "+data.employee.role+(data.scope==="full"?" · Dashboard completa":" · Solo la tua rete");
      return;
     }
     startPersonalSession(data.employee,{production:data.production,objectives:data.objectives},{username:identity.toLowerCase(),password});
@@ -1389,7 +1397,7 @@ def _parse_account(notes):
 def _find_personal(username, password):
     rows = _supabase_request(
         "GET",
-        "employees?select=id,first_name,last_name,email,phone,site,office_phone,office_email,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
+        "employees?select=id,first_name,last_name,email,phone,site,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
     ) or []
     for row in rows:
         _, account = _parse_account(row.get("notes"))
@@ -1417,8 +1425,21 @@ def personal_login():
         return jsonify({"error": "Servizio non raggiungibile, riprova"}), 502
     if not row:
         return jsonify({"error": "Username o password non corrette"}), 401
+    viewer_role = row.get("job_title") or ""
+    director_roles = {
+        "Direttore Sviluppo Rete (DS Rete)", "Direttore Sviluppo CAF (DS CAF)",
+        "Direttore Commerciale Utility (DC Utility)",
+        "Direttore Sviluppo Extra Utility (DS Extra Utility)",
+        "Direttore Commerciale Extra Utility (DC Extra Utility)",
+        "Direttore Commerciale CAF (DC CAF)",
+        "Direttore Vendite (DV)", "Direttore Generale (DG)", "Presidente (PRES)",
+    }
+    # Francesca (Direttrice CAF/Admin): tutto, anche Dipendenti CAF e Ufficio.
+    # Direttori da DS in su: dashboard e simulatore solo della loro rete.
+    scope = "full" if (account.get("fullAccess") or viewer_role == "Direttrice CAF") else ("rete" if viewer_role in director_roles else None)
     payload = {
-        "fullAccess": bool(account.get("fullAccess")),
+        "fullAccess": scope == "full",
+        "scope": scope,
         "employee": {
             "id": row["id"],
             "name": row.get("first_name") or "",
@@ -1429,19 +1450,34 @@ def personal_login():
         "production": account.get("production") or {},
         "objectives": account.get("objectives") or {},
     }
-    if payload["fullAccess"]:
+    if scope:
         rows = _supabase_request(
             "GET",
-            "employees?select=id,first_name,last_name,email,phone,site,office_phone,office_email,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
+            "employees?select=id,first_name,last_name,email,phone,site,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
         ) or []
+        base_roles = {"Family Advisor", "Local Manager", "Regional Manager"}
+        caf_directors = {"Direttore Sviluppo CAF (DS CAF)", "Direttore Commerciale CAF (DC CAF)"}
+        top_roles = {"Direttore Vendite (DV)", "Direttore Generale (DG)", "Presidente (PRES)"}
+        def _in_scope(r):
+            if scope == "full" or r["id"] == row["id"]:
+                return True
+            role = r.get("job_title") or ""
+            if role in base_roles:
+                return True
+            if viewer_role in caf_directors and role == "Dipendente CAF":
+                return True
+            if viewer_role in top_roles and role in director_roles:
+                return True
+            return False
         employees = []
         for r in rows:
+            if not _in_scope(r):
+                continue
             _, acc = _parse_account(r.get("notes"))
             employees.append({
                 "id": r["id"], "name": r.get("first_name") or "", "surname": r.get("last_name") or "",
                 "tax": "", "email": r.get("email") or "", "phone": r.get("phone") or "",
-                "office": r.get("site") or "", "officePhone": r.get("office_phone") or "",
-                "officeEmail": r.get("office_email") or "", "officeAddress": "",
+                "office": r.get("site") or "", "officePhone": "", "officeEmail": "", "officeAddress": "",
                 "area": "Dipendente Ufficio" if r.get("area") == "call_center" else ("Dipendente CAF" if r.get("job_title") in ("Dipendente CAF", "Direttrice CAF") else "Rete"),
                 "role": r.get("job_title") or "", "access": r.get("access_profile") or "Dipendente",
                 "contractType": r.get("contract_type") or "",
@@ -1484,7 +1520,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "francesca-innocenti-dashboard-completa"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "direttori-solo-rete-francesca-tutto"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
