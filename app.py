@@ -109,6 +109,33 @@ body.scoped-readonly #attendanceForm,body.scoped-readonly #deptHoursForm,body.sc
 .obj-table table{min-width:0}.obj-table th,.obj-table td{padding:8px 6px}.obj-table td:first-child{font-weight:800;color:var(--blue)}
 .obj-table input{max-width:170px;border:1.5px dashed var(--orange);background:#fff;font-weight:800;font-size:16px}
 .obj-table .obj-group th{background:#fff2e4;color:#a95a0b}
+.dash-obj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.dash-obj-card{border:1.5px solid #f3c48a;background:#fffaf2;border-radius:13px;padding:14px 16px}
+.dash-obj-card h4{margin:0 0 10px;font-size:15px;color:var(--blue);text-transform:uppercase;letter-spacing:.7px}
+.dash-obj-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dash-obj-row:first-of-type{border-top:0}
+.dash-obj-row b{font-size:16px}
+.obj-status{font-size:12px;font-weight:900;padding:6px 10px;border-radius:999px;white-space:nowrap;background:#e8f6ef;color:#126b49;border:1px solid #9fd8ba}
+.obj-status.not{background:#eef2f7;color:var(--muted);border-color:var(--line)}
+.simula-estratto{width:100%;padding:16px;font-size:17px;margin:6px 0 4px}
+.dash-obj-items{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-around}
+.donut-wrap{text-align:center;min-width:96px}
+.donut{position:relative;width:96px;height:96px;margin:0 auto}
+.donut svg{transform:rotate(-90deg)}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:var(--blue);line-height:1.1}
+.donut-center b{font-size:17px}.donut-center small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.estratto-box{border:1.5px solid var(--line);border-radius:13px;padding:14px 16px;margin:12px 0;background:#fff}
+.estratto-box>h4{margin:0 0 8px;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--blue),#1d5aa8);border-radius:10px;padding:11px 14px;text-transform:uppercase;letter-spacing:.6px}
+.estratto-head,.estratto-row{display:grid;grid-template-columns:118px 1fr 1fr;gap:10px;align-items:center;padding:8px 0}
+.estratto-head{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--line)}
+.estratto-row{border-bottom:1px solid var(--line)}.estratto-row:last-child{border-bottom:0}
+.estratto-row>span{font-weight:900;color:var(--blue)}
+.estratto-row input{width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+.estratto-row input.obj-in{border:1.5px dashed var(--orange);background:#fff7ec;font-weight:800}
+.estratto-card-types{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.estratto-card-types label{font-size:11px;font-weight:800;color:var(--muted)}
+@media(max-width:560px){.estratto-head,.estratto-row{grid-template-columns:82px 1fr 1fr;gap:7px}.estratto-row>span{font-size:13px}}
+.donut-label{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:6px 0 4px}
 tr.sim-sep th{background:#eef4fb;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;font-size:12.5px}
 tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 @media(max-width:700px){.panel{padding:14px}.rete-layout{gap:14px}.sim-section{padding:13px 12px 4px}.sim-section .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}.rete-results .actions .btn{width:100%;padding:14px}.rete-results th,.rete-results td{padding:10px 7px;font-size:12.5px}.bonus-badge{padding:12px}.bonus-amount{font-size:17px}.local-part-head{font-size:14px;flex-wrap:wrap}}
@@ -1045,34 +1072,100 @@ function personalObjectives(role,month){
  const pick=(k)=>saved[k]>0?saved[k]:(d[k]||'');
  return{utility:pick('utility'),eu:pick('eu'),card:pick('card'),persUtility:pick('persUtility'),persEu:pick('persEu'),persCard:pick('persCard')};
 }
+function personalObjectiveGroups(){
+ const s=personalSession,role=s.employee.role,month=s.month;
+ const t=monthTotals(s.production,month),obj=personalObjectives(role,month);
+ const saved=(s.objectives||{})[month]||{};
+ const cardTot=t.cardSilver+t.cardGold+t.cardPlatinum+t.cardBusiness;
+ const item=(label,done,target)=>({label,done:+done||0,target:+target||0});
+ const pers={title:'🎯 Obiettivo personale',items:[]},rete={title:'🎯 Obiettivo squadra / rete',items:[]};
+ if(role==='Local Manager'){
+  pers.items=[item('Utility',t.persGettoni,obj.persUtility),item('Extra Utility',t.persEu,obj.persEu),item('Card',t.persCard,obj.persCard)];
+  rete.items=[item('Utility',t.ctr,obj.utility),item('Extra Utility',t.eu,obj.eu),item('Card',cardTot,obj.card)];
+ }else if(role==='Family Advisor'){
+  pers.items=[item('Utility',t.ctr,obj.utility),item('Extra Utility',t.eu,obj.eu),item('Card',cardTot,obj.card)];
+ }else if(role==='Regional Manager'){
+  rete.items=[item('Utility',t.ctr,obj.utility),item('Extra Utility',t.eu,obj.eu),item('Card',cardTot,obj.card)];
+ }else if(role==='Dipendente CAF'){
+  pers.items=[item('Card',cardTot,obj.card)];
+ }else{
+  const rep=repartiForRole(role);
+  if(rep.Utility)rete.items.push(item('Utility · Contratti gettonati',t.ctr,0));
+  if(rep['Extra Utility'])rete.items.push(item('Extra Utility · Prodotti',t.eu,0));
+  if(rep.Card)rete.items.push(item('Card',cardTot,0));
+  const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role)||role.includes('Extra Utility');
+  if(hasUffici)rete.items.push(item('Uffici a obiettivo',+saved.ufficiObj||0,role.includes('Extra Utility')?6:5));
+ }
+ return [pers,rete].filter(g=>g.items.length);
+}
+function objectiveGroupsHtml(){
+ return '<div class="dash-obj-grid">'+personalObjectiveGroups().map(g=>
+  '<div class="dash-obj-card"><h4>'+esc(g.title)+'</h4><div class="dash-obj-items">'+g.items.map(it=>{
+   const pct=it.target>0?Math.min(100,Math.round(it.done/it.target*100)):0;
+   const hit=it.target>0&&it.done>=it.target;
+   const circ=2*Math.PI*40,off=circ*(1-pct/100);
+   const flag=it.target>0?'<span class="obj-status'+(hit?'':' not')+'">'+(hit?'✓ Centrato':'✗ Non centrato')+'</span>':'';
+   return '<div class="donut-wrap"><div class="donut"><svg width="96" height="96" viewBox="0 0 96 96">'
+    +'<circle cx="48" cy="48" r="40" fill="none" stroke="#eef2f7" stroke-width="11"/>'
+    +'<circle cx="48" cy="48" r="40" fill="none" stroke="'+(hit?'#16865b':'#f28c28')+'" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+circ.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/>'
+    +'</svg><div class="donut-center"><b>'+it.done+(it.target>0?' / '+it.target:'')+'</b>'+(it.target>0?'<small>'+pct+'%</small>':'')+'</div></div>'
+    +'<div class="donut-label">'+esc(it.label)+'</div>'+flag+'</div>';
+  }).join('')+'</div></div>').join('')+'</div>';
+}
 function renderPersonalDashboard(el){
  const s=personalSession;if(!s||!el)return;
  const today=dateKey(new Date());const month=s.month||today.slice(0,7);s.month=month;
  const date=s.date||today;s.date=date;
+ const head='<div class="personal-card"><h3>'+esc(s.employee.name+' '+s.employee.surname)+'</h3>'
+  +'<p class="note">'+esc(s.employee.role)+(s.employee.office?' · '+esc(s.employee.office):'')+'</p>';
+ if(s.view!=='entry'){
+  el.innerHTML=head
+   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value===\''+today.slice(0,7)+'\'?\''+today+'\':this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
+   +objectiveGroupsHtml()
+   +'<button class="btn orange simula-estratto" onclick="personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button>'
+   +'<div id="pdSummary"></div></div>';
+  renderPersonalSummary();return;
+ }
  const entry=(s.production||{})[date]||{};
  const fields=prodFieldsForRole(s.employee.role);
  const obj=personalObjectives(s.employee.role,month);
- const showObj=['Family Advisor','Local Manager','Regional Manager','Dipendente CAF'].includes(s.employee.role);
- const objFields=s.employee.role==='Local Manager'
-  ?[['persUtility','Obiettivo Utility personale'],['persEu','Obiettivo Extra Utility personale'],['persCard','Obiettivo Card personale'],['utility','Obiettivo Utility rete'],['eu','Obiettivo Extra Utility rete'],['card','Obiettivo Card rete']]
-  :[['utility','Obiettivo Utility'],['eu','Obiettivo Extra Utility'],['card','Obiettivo Card']];
- const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(s.employee.role)||s.employee.role.includes('Extra Utility');
- const hasVar=['Direttore Sviluppo Rete (DS Rete)','Regional Manager'].includes(s.employee.role);
- let lastGroup=null;
- const fieldHtml=fields.map(f=>{
-  const head=f.group&&f.group!==lastGroup?'<div class="local-part-head" style="margin-top:12px"><span style="font-size:15px;font-weight:900;text-transform:uppercase">'+esc(f.group)+'</span></div>':'';
-  lastGroup=f.group;
-  return head+'<div class="field"><label>'+esc(f.label)+'</label><input id="pd_'+f.key+'" type="number" min="0" step="1" placeholder="0" value="'+(entry[f.key]||'')+'"></div>';
- }).join('');
- el.innerHTML='<div class="personal-card"><h3>'+esc(s.employee.name+' '+s.employee.surname)+'</h3>'
-  +'<p class="note">'+esc(s.employee.role)+(s.employee.office?' · '+esc(s.employee.office):'')+'</p>'
+ const role=s.employee.role;
+
+ const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role)||role.includes('Extra Utility');
+ const hasVar=['Direttore Sviluppo Rete (DS Rete)','Regional Manager'].includes(role);
+ const objIn=k=>'<input class="obj-in" id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Obiettivo" value="'+(obj[k]||'')+'">';
+ const dayIn=k=>'<input id="pd_'+k+'" type="number" min="0" step="1" placeholder="0" value="'+(entry[k]||'')+'">';
+ const cardTypes='<div class="estratto-card-types">'+[['cardSilver','Silver'],['cardGold','Gold'],['cardPlatinum','Platinum'],['cardBusiness','Business']].map(([k,l])=>'<label>'+l+dayIn(k)+'</label>').join('')+'</div>';
+ const row=(label,objCell,dayCell)=>'<div class="estratto-row"><span>'+esc(label)+'</span><div>'+objCell+'</div><div>'+dayCell+'</div></div>';
+ const box=(title,rows)=>'<div class="estratto-box"><h4>'+esc(title)+'</h4><div class="estratto-head"><span></span><span>Obiettivo</span><span>Giornaliero</span></div>'+rows.join('')+'</div>';
+ const boxes=[];
+ if(role==='Local Manager'){
+  boxes.push(box('Personale',[row('Utility',objIn('persUtility'),dayIn('persCtr')),row('Extra Utility',objIn('persEu'),dayIn('persEu')),row('Card',objIn('persCard'),dayIn('persCard'))]));
+  boxes.push(box('Rete',[row('Utility',objIn('utility'),dayIn('ctr')),row('Extra Utility',objIn('eu'),dayIn('eu')),row('Card',objIn('card'),cardTypes)]));
+ }else if(role==='Family Advisor'){
+  boxes.push(box('Personale',[row('Utility',objIn('utility'),dayIn('ctr')),row('Extra Utility',objIn('eu'),dayIn('eu')),row('Card',objIn('card'),cardTypes)]));
+ }else if(role==='Dipendente CAF'){
+  boxes.push(box('Personale',[row('Card',objIn('card'),cardTypes)]));
+ }else if(role==='Regional Manager'){
+  const rows=[row('Utility',objIn('utility'),dayIn('ctr')),row('Extra Utility',objIn('eu'),dayIn('eu')),row('Card',objIn('card'),cardTypes)];
+  rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
+  boxes.push(box('Rete',rows));
+ }else{
+  const rep=repartiForRole(role),rows=[];
+  if(rep.Utility)rows.push(row('Utility','—',dayIn('ctr')));
+  if(rep['Extra Utility'])rows.push(row('Extra Utility','—',dayIn('eu')));
+  if(rep.Card)rows.push(row('Card','—',cardTypes));
+  if(hasUffici)rows.push(row('Uffici a obiettivo','—','<input id="pd_ufficiObj" type="number" min="0" step="1" placeholder="0" value="'+(((s.objectives||{})[month]||{}).ufficiObj||'')+'">'));
+  if(hasVar)rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
+  boxes.push(box('Rete',rows));
+ }
+ const boxesHtml='<h4 style="margin:14px 0 2px">Simula estratto · Giornaliero</h4>'+boxes.join('');
+ el.innerHTML=head
+  +'<div class="actions"><button class="btn light" onclick="personalSession.view=\'dashboard\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">← Dashboard</button></div>'
   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>'
   +'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
-  +(showObj?'<h4 style="margin:14px 0 6px">🎯 Obiettivi del mese</h4><div class="form-grid">'+objFields.map(([k,l])=>'<div class="field"><label>'+l+'</label><input id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Obiettivo" value="'+(obj[k]||'')+'"></div>').join('')+'</div>':'')
-  +'<h4 style="margin:14px 0 6px">Fatti del giorno</h4><div class="form-grid">'+fieldHtml
-  +(hasUffici?'<div class="field"><label>Uffici a obiettivo (mese)</label><input id="pd_ufficiObj" type="number" min="0" step="1" placeholder="0" value="'+(((s.objectives||{})[month]||{}).ufficiObj||'')+'"></div>':'')
-  +(hasVar?'<div class="field"><label>Bonus variabile € (mese)</label><input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'"></div>':'')
-  +'</div><div class="actions" style="margin-top:12px"><button class="btn orange" onclick="savePersonalDay()">Salva giornata</button></div>'
+  +boxesHtml
+  +'<div class="actions" style="margin-top:12px"><button class="btn orange" onclick="savePersonalDay()">Salva giornata</button></div>'
   +'<p class="note" id="pdStatus"></p>'
   +'<div id="pdSummary"></div></div>';
  renderPersonalSummary();
@@ -1091,7 +1184,7 @@ function renderPersonalSummary(){
   +r.rows.filter(([l,a])=>a===null||a!==0).map(([l,a])=>a===null?'<tr class="sim-sep"><th colspan="2">'+esc(l)+'</th></tr>':'<tr'+(l.startsWith('Subtotale')?' class="sim-subtotal"':'')+'><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
   +'<tr><th>TOTALE</th><td style="text-align:right"><b>'+money(r.total)+'</b></td></tr></tbody></table></div>'
   +'<h4 style="margin:16px 0 6px">Giornate inserite</h4>'
-  +(days.length?'<div class="table-wrap"><table><tbody>'+days.map(([d,en])=>'<tr><td><b>'+esc(d.split('-').reverse().join('/'))+'</b></td><td>'+esc(dayText(en))+'</td><td style="text-align:right"><button class="btn light small" onclick="personalSession.date=\''+d+'\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Modifica</button></td></tr>').join('')+'</tbody></table></div>':'<p class="note">Nessuna giornata inserita questo mese.</p>');
+  +(days.length?'<div class="table-wrap"><table><tbody>'+days.map(([d,en])=>'<tr><td><b>'+esc(d.split('-').reverse().join('/'))+'</b></td><td>'+esc(dayText(en))+'</td><td style="text-align:right"><button class="btn light small" onclick="personalSession.date=\''+d+'\';personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Modifica</button></td></tr>').join('')+'</tbody></table></div>':'<p class="note">Nessuna giornata inserita questo mese.</p>');
 }
 async function persistPersonal(){
  const s=personalSession;
@@ -1125,15 +1218,17 @@ async function savePersonalDay(){
  const bv=document.getElementById('pd_bonusVar');if(bv)obj.bonusVar=Number(bv.value)||0;
  s.objectives[month]=obj;
  const status=document.getElementById('pdStatus');if(status)status.textContent='Salvataggio…';
- try{await persistPersonal();if(status)status.textContent='✓ Giornata salvata. Totale aggiornato.'}
- catch(err){if(status)status.textContent='Salvata su questo telefono, sincronizzazione non riuscita: '+(err.message||err)}
- renderPersonalSummary();
+ let msg='✓ Giornata salvata. Totale aggiornato.';
+ try{await persistPersonal()}
+ catch(err){msg='Salvata su questo telefono, sincronizzazione non riuscita: '+(err.message||err)}
+ renderPersonalDashboard(document.getElementById('personalDash'));
+ const st2=document.getElementById('pdStatus');if(st2)st2.textContent=msg;
 }
 function startPersonalSession(employee,account,creds){
  let production=(account&&account.production)||{},objectives=(account&&account.objectives)||{};
  try{const local=JSON.parse(localStorage.getItem('ailcaf_personal_'+employee.id)||'null');
   if(local&&!Object.keys(production).length){production=local.production||production;objectives=local.objectives||objectives}}catch(e){}
- personalSession={employee,production,objectives,creds:creds||null,month:dateKey(new Date()).slice(0,7),date:dateKey(new Date())};
+ personalSession={employee,production,objectives,creds:creds||null,view:'dashboard',month:dateKey(new Date()).slice(0,7),date:dateKey(new Date())};
 }
 // Admin: il simulatore si riempie con la produzione del mese dell'agente selezionato.
 function fillSimulatorFromProduction(e){
@@ -1572,7 +1667,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "test-local-family-dashboard"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "dashboard-cerchi-simula-estratto-personale-rete"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
