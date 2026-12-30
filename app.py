@@ -96,6 +96,12 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 .fixed-chip.reached b{color:var(--green)}
 .bonus-group{margin-bottom:16px}.bonus-group h5{margin:0 0 9px;font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.bonus-badge.is-new,.bonus-badge.is-new .bonus-check,.objective-flag.is-new{animation:none}}
+.local-part-head{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--blue),#1d5aa8);color:#fff;border-radius:13px;padding:13px 16px;margin:4px 0 13px;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px}
+.local-part-head span{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;opacity:.85}
+.target-note{font-size:12px;color:var(--muted);margin:-6px 0 12px}
+.sim-section[hidden]{display:none!important}
+tr.sim-sep th{background:#eef4fb;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;font-size:12.5px}
+tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 
 </style>
 </head>
@@ -178,42 +184,60 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <div class="panel" id="retePanel"><div class="panel-head"><h3>Rete Vendita — calcolo provvigioni</h3><span class="pill orange" id="reteTotalPill">Totale € 0</span></div>
 <div class="rete-layout" id="reteLayout">
 <div class="rete-inputs">
+<div id="localPersonalFields" style="display:none">
+<div class="local-part-head">1 · Personale <span>la tua produzione</span></div>
+<div class="sim-section" id="secPersUtility">
+<div class="sim-section-head"><h4>Personale — Utility</h4><span class="objective-flag" id="flagPersUtility" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note">Obiettivo: 45 gettoni · € 9 a gettone</p>
+<div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div class="field"><label>Gettoni utility personali</label><input id="rPersGettoni" type="number" min="0" step="1" value="45" oninput="calcRete()"></div>
+</div></div>
+<div class="sim-section" id="secPersExtraUtility">
+<div class="sim-section-head"><h4>Personale — Extra Utility</h4><span class="objective-flag" id="flagPersExtraUtility" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note">Obiettivo: 3 prodotti (bonus € 100) · 5 prodotti per il budget personale · € 50 a prodotto</p>
+<div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div class="field"><label>Extra Utility personali</label><input id="rPersEu" type="number" min="0" step="1" value="5" oninput="calcRete()"></div>
+</div></div>
+<div class="sim-section" id="secPersCard">
+<div class="sim-section-head"><h4>Personale — Card</h4><span class="objective-flag" id="flagPersCard" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note">Obiettivo: 15 Card (bonus € 100) · € 10 a Card</p>
+<div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div class="field"><label>Card personali</label><input id="rPersCard" type="number" min="0" step="1" value="15" oninput="calcRete()"></div>
+</div></div>
+</div>
+<div class="local-part-head" id="localTeamHead" style="display:none">2 · Squadra sotto <span>produzione ufficio / team</span></div>
+<div class="fixed-status" id="fixedStatus"></div>
 <div class="sim-section" id="secUtility">
 <div class="sim-section-head"><h4>Utility</h4><span class="objective-flag" id="flagUtility" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note" id="targetUtility"></p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
 <div class="field"><label>Contratti (CTR) caricati</label><input id="rCtr" type="number" min="0" step="1" value="0" oninput="syncGettoni();calcRete()"></div>
 <div class="field"><label>Gettoni pagati</label><input id="rGettoni" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 </div>
-<div class="fixed-status" id="fixedStatus"></div>
 </div>
 <div class="sim-section" id="secExtraUtility">
 <div class="sim-section-head"><h4>Extra Utility</h4><span class="objective-flag" id="flagExtraUtility" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note" id="targetExtraUtility"></p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
 <div class="field"><label>Prodotti venduti (EU)</label><input id="rEu" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 </div></div>
 <div class="sim-section" id="secCard">
 <div class="sim-section-head"><h4>Card</h4><span class="objective-flag" id="flagCard" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note" id="targetCard"></p>
 <div class="form-grid">
 <div class="field"><label>Silver</label><input id="rCardSilver" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 <div class="field"><label>Gold</label><input id="rCardGold" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 <div class="field"><label>Platinum</label><input id="rCardPlatinum" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 <div class="field"><label>Business</label><input id="rCardBusiness" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 </div></div>
-<div class="sim-section">
-<div class="sim-section-head"><h4>Altri parametri</h4></div>
+<div class="sim-section" id="secAltri">
+<div class="sim-section-head"><h4>Altri parametri</h4><span class="objective-flag" id="flagAltri" hidden>✓ Obiettivo centrato</span></div>
+<p class="target-note" id="targetAltri">Uffici a obiettivo: bonus direttori e obiettivo DV / DG / PRES (da 5 uffici).</p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
 <div class="field"><label>Uffici a obiettivo (bonus direttori)</label><input id="rUfficiObj" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
 <div class="field"><label>Bonus variabile mese su mese € (se previsto)</label><input id="rBonusVar" type="number" min="0" step="50" value="0" oninput="calcRete()"></div>
 </div></div>
-<div id="localPersonalFields" style="display:none"><div class="sim-section">
-<div class="sim-section-head"><h4>Local Manager — produzione personale</h4></div>
-<p class="note">I campi Utility, Extra Utility e Card sopra sono quelli dell'ufficio.</p>
-<div class="form-grid">
-<div class="field"><label>Personale — Gettoni utility</label><input id="rPersGettoni" type="number" min="0" step="1" value="45" oninput="calcRete()"></div>
-<div class="field"><label>Personale — Extra Utility</label><input id="rPersEu" type="number" min="0" step="1" value="5" oninput="calcRete()"></div>
-<div class="field"><label>Personale — Card</label><input id="rPersCard" type="number" min="0" step="1" value="15" oninput="calcRete()"></div>
-</div></div></div>
-<p class="note">Piramide a salire: Family Advisor → Dipendente CAF → Local Manager → Regional Manager → DS Rete → DS CAF → DC Utility → DS Extra Utility → DC Extra Utility → DC CAF → DV → DG → PRES. Provvigioni per reparto: DC/DS CAF solo Card · DC/DS Extra Utility solo Extra Utility · DC Utility/DS Rete solo Utility (luce/gas/telefonia) · Local, Family, Regional, DV, DG e PRES su tutto.</p>
+<p class="note">Piramide a salire: Family Advisor → Dipendente CAF → Local Manager → Regional Manager → DS Rete → DS CAF → DC Utility → DS Extra Utility → DC Extra Utility → DC CAF → DV → DG → PRES. Provvigioni per reparto: DC/DS CAF e Dipendente CAF solo Card · DC/DS Extra Utility solo Extra Utility · DC Utility/DS Rete solo Utility (luce/gas/telefonia) · Local, Family, Regional, DV, DG e PRES su tutto. Per il Local Manager: prima la sezione Personale, poi la Squadra sotto (ufficio), ognuna con Utility, Extra Utility, Card, flag obiettivo e bonus.</p>
 </div>
 <aside class="bonus-rail" id="bonusRail" hidden aria-live="polite"></aside>
 <div class="rete-results">
@@ -437,7 +461,7 @@ function refreshDeptEmployees(){
 function loadDeptEmployee(){
  const e=db.employees.find(x=>x.id===document.getElementById('deptEmployee').value);
  document.getElementById('deptRole').value=e?(e.role||''):'';
- document.getElementById('localPersonalFields').style.display=(e&&e.role==='Local Manager')?'':'none';
+ const isLocal=!!(e&&e.role==='Local Manager');document.getElementById('localPersonalFields').style.display=isLocal?'':'none';document.getElementById('localTeamHead').style.display=isLocal?'':'none';
  if(e){const p=document.getElementById('pEmployee');if(p){p.value=e.id;loadPayrollEmployee();}}
  calcRete();renderDeptHours();
 }
@@ -445,29 +469,46 @@ function syncGettoni(){document.getElementById('rGettoni').value=document.getEle
 //CALC_START
 function computeRete(role,inp,comm){
  const c=comm[role]||{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0};
- const ctr=+inp.ctr||0,gettoni=+inp.gettoni||0,eu=+inp.eu||0;
+ const ctr=+inp.ctr||0,gettoni=+inp.gettoni||0,eu=+inp.eu||0,uff=+inp.ufficiObj||0;
  const cards={Silver:+inp.cardSilver||0,Gold:+inp.cardGold||0,Platinum:+inp.cardPlatinum||0,Business:+inp.cardBusiness||0};
  const cardTot=cards.Silver+cards.Gold+cards.Platinum+cards.Business;
- const rows=[];let total=0;const add=(label,amount)=>{rows.push([label,Math.round(amount*100)/100]);total+=amount};
- // Fisso
+ const rows=[];let total=0,subtotal=0;
+ const add=(label,amount)=>{amount=Math.round(amount*100)/100;rows.push([label,amount]);total+=amount;subtotal+=amount};
+ const sep=label=>{rows.push([label,null]);subtotal=0};
+ const sub=label=>{rows.push([label,Math.round(subtotal*100)/100]);subtotal=0};
+ const isLocal=role==='Local Manager';
+ // --- Local Manager, sezione 1: Personale ---
+ if(isLocal){
+  const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
+  sep('1 · Personale');
+  add('Personale — Utility '+pg+' gettoni × € 9',pg*9);
+  add('Personale — Extra Utility '+pe+' × € 50',pe*50);
+  add('Personale — Card '+pc+' × € 10',pc*10);
+  if(pg>=45&&pe>=5&&pc>=15)add('Bonus budget personale',300);
+  if(pc>=15)add('Bonus Card personale — 15 Card',100);
+  if(pe>=3)add('Bonus EU personale — 3 EU vendute',100);
+  sub('Subtotale Personale');
+  sep('2 · Squadra sotto (ufficio)');
+ }
+ // --- Fisso automatico (per il Local è il fisso della Squadra/ufficio) ---
  let fisso=c.fisso||0;
- if(role==='Local Manager'){fisso=ctr>=251?1200:ctr>=201?1000:ctr>=101?900:700;}
+ if(isLocal){fisso=ctr>=251?1200:ctr>=201?1000:ctr>=101?900:700;}
  else if(c.soglia&&ctr>=c.soglia)fisso=c.fissoSopra;
  add('Fisso'+(role==='Family Advisor'?(ctr>=51?' (51+ contratti)':' (sotto 51 contratti)'):'') ,fisso);
- // Utility
- const uRate=role==='Local Manager'?(ctr>=251?c.utilitySopra:c.utility):(c.soglia&&ctr>=c.soglia)?c.utilitySopra:c.utility;
+ // --- Utility ---
+ const uRate=isLocal?(ctr>=251?c.utilitySopra:c.utility):(c.soglia&&ctr>=c.soglia)?c.utilitySopra:c.utility;
  add('Utility — '+gettoni+' gettoni × € '+uRate,gettoni*uRate);
- // Extra Utility
+ // --- Extra Utility ---
  let euRate=c.eu||0,euAmount=eu*euRate;
- if(role==='Family Advisor'){euAmount=eu>=3?eu*(c.eu||50):0;euRate=eu>=3?(c.eu||50):0;}
- if(role==='Local Manager'){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euAmount=eu*euRate;}
+ if(role==='Family Advisor'){euRate=eu>=3?(c.eu||50):0;euAmount=eu*euRate;}
+ if(isLocal){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euAmount=eu*euRate;}
  if(role==='Regional Manager'){euRate=eu>=20?10:eu>=10?7.5:eu>=5?5:0;euAmount=eu*euRate;}
- if(role.includes('Extra Utility')){const obj=(+inp.ufficiObj||0)>=6;euRate=obj?(c.euObj??c.eu):c.eu;euAmount=eu*euRate;}
+ if(role.includes('Extra Utility')){euRate=uff>=6?(c.euObj??c.eu):c.eu;euAmount=eu*euRate;}
  add('Extra Utility — '+eu+' prodotti × € '+euRate,euAmount);
- // Card
+ // --- Card ---
  const cardAmount=cards.Silver*c.cardSilver+cards.Gold*c.cardGold+cards.Platinum*c.cardPlatinum+cards.Business*c.cardBusiness;
  add('Card — '+cardTot+' card (Silver '+cards.Silver+' · Gold '+cards.Gold+' · Platinum '+cards.Platinum+' · Business '+cards.Business+')',cardAmount);
- // Bonus obiettivi
+ // --- Bonus obiettivi per ruolo/reparto ---
  if(role==='Family Advisor'){
   if(eu>=10)add('Bonus EU — 10 EU vendute',500);else if(eu>=5)add('Bonus EU — 5 EU vendute',200);else if(eu>=3)add('Bonus EU — 3 EU vendute',100);
   if(cardTot>=30)add('Bonus Card — 30 Card',300);else if(cardTot>=15)add('Bonus Card — 15 Card',100);
@@ -475,25 +516,18 @@ function computeRete(role,inp,comm){
   else if(ctr>=51&&eu>=3)add('Bonus obiettivo CTR+EU',200);
   if(ctr>=101)add('Bonus CTR 101+',200);
  }
- if(role==='Local Manager'){
-  const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
-  add('Personale — Utility '+pg+' gettoni × € 9',pg*9);
-  add('Personale — Extra Utility '+pe+' × € 50',pe*50);
-  add('Personale — Card '+pc+' × € 10',pc*10);
-  if(pg>=45&&pe>=5&&pc>=15)add('Bonus budget personale',300);
-  if(pc>=15)add('Bonus Card personale — 15 Card',100);
-  if(pe>=3)add('Bonus EU personale — 3 EU vendute',100);
+ if(isLocal){
   if(ctr>=201&&eu>=10&&cardTot>=50)add('Bonus obiettivo Local',300);
   else if(ctr>=101&&eu>=6&&cardTot>=30)add('Bonus Local',300);
   if(cardTot>=100)add('Bonus Card Local — 100 Card',500);else if(cardTot>=50)add('Bonus Card Local — 50 Card',200);
   if(eu>=25)add('Bonus EU Local — 25 prodotti',600);else if(eu>=15)add('Bonus EU Local — 15 prodotti',300);else if(eu>=8)add('Bonus EU Local — 8 prodotti',150);
  }
  if(role==='Regional Manager'){if(cardTot>=500)add('Bonus Card — 500 Card',1000);else if(cardTot>=300)add('Bonus Card — 300 Card',500);}
- const uff=+inp.ufficiObj||0;
  if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){if(uff>=10)add('Bonus Card — 10 uffici a obiettivo',1200);else if(uff>=7)add('Bonus Card — 7-9 uffici a obiettivo',800);else if(uff>=5)add('Bonus Card — 5 uffici a obiettivo',500);}
  if(role==='Direttore Commerciale Utility (DC Utility)'){if(uff>=10)add('Bonus Utility — 10-15 uffici a obiettivo',2000);else if(uff>=7)add('Bonus Utility — 7-9 uffici a obiettivo',1500);else if(uff>=5)add('Bonus Utility — 5-6 uffici a obiettivo',1000);}
  if(role.includes('Extra Utility')){if(uff>=10)add('Bonus Extra Utility — 10+ uffici a budget',1500);else if(uff>=7)add('Bonus Extra Utility — 7-9 uffici a budget',800);else if(uff>=6)add('Bonus Extra Utility — 6 uffici a budget',500);}
  if((+inp.bonusVar||0)>0)add('Bonus variabile mese su mese',+inp.bonusVar);
+ if(isLocal)sub('Subtotale Squadra sotto');
  return {rows,total:Math.round(total*100)/100,cardTot};
 }
 //CALC_END
@@ -502,6 +536,7 @@ function reteInputs(){const v=id=>Number(document.getElementById(id).value)||0;r
 let shownBonusKeys=new Set();let shownFlags=new Set();
 function badgeGroup(label){
  if(/Bonus EU|Bonus Extra Utility|EU personale/.test(label))return 'Extra Utility';
+ if(/variabile/.test(label))return 'Obiettivo completo';
  if(/Bonus Card/.test(label))return 'Card';
  if(/Bonus Utility|Bonus CTR/.test(label))return 'Utility';
  return 'Obiettivo completo';
@@ -513,23 +548,66 @@ function unlockedBadges(role,inp,r){
  if(role==='Local Manager'&&ctr>=101){const t=ctr>=251?251:ctr>=201?201:101;const f=ctr>=251?1200:ctr>=201?1000:900;badges.push({key:'local-'+t,group:'Utility',label:t+' contratti ufficio raggiunti',detail:'Fisso sbloccato'+(ctr>=251?' · gettone Utility '+eur(c.utilitySopra):''),amount:eur(f),tag:'Fisso'});}
  if(role==='Regional Manager'&&ctr>=1500)badges.push({key:'regional-1500',group:'Utility',label:'1.500 contratti raggiunti',detail:'Fisso sbloccato · gettone Utility '+eur(c.utilitySopra),amount:eur(c.fissoSopra),tag:'Fisso'});
  if(role.includes('Extra Utility')&&uff>=6)badges.push({key:'eu-tariffa-obiettivo',group:'Extra Utility',label:'Obiettivo uffici raggiunto',detail:'Tariffa Extra Utility sbloccata',amount:eur(c.euObj??c.eu)+' / prodotto',tag:'Tariffa'});
+ const eu=+inp.eu||0,cardTot=r.cardTot||0;
+ if(role==='Dipendente CAF'&&cardTot>=15)badges.push({key:'dipcaf-card15',group:'Card',label:'15 Card raggiunte',detail:'Obiettivo Card centrato',amount:eur(c.cardSilver)+'–'+eur(c.cardBusiness)+' / Card',tag:'Obiettivo'});
+ if(role==='Direttore Sviluppo Rete (DS Rete)'&&uff>=5)badges.push({key:'dsrete-uffici',group:'Utility',label:'5 uffici a obiettivo raggiunti',detail:'Obiettivo Utility centrato',amount:eur(c.fisso),tag:'Fisso'});
+ if(['Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'].includes(role)&&uff>=5)badges.push({key:'top-uffici',group:'Obiettivo completo',label:'5 uffici a obiettivo raggiunti',detail:'Obiettivo centrato su Utility, Extra Utility e Card',amount:eur(c.fisso),tag:'Fisso'});
+ if(role==='Regional Manager'&&eu>=5)badges.push({key:'regional-eu',group:'Extra Utility',label:'5 prodotti EU raggiunti',detail:'Tariffa Extra Utility sbloccata',amount:eur(eu>=20?10:eu>=10?7.5:5)+' / prodotto',tag:'Tariffa'});
+ if(role==='Local Manager'){const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
+  if(pg>=45&&pe>=5&&pc>=15)badges.push({key:'local-personale-completo',group:'Obiettivo completo',label:'Personale — obiettivo completo',detail:'45 gettoni · 5 EU · 15 Card',amount:'+'+eur(300),tag:'Bonus'});}
  r.rows.forEach(([label,amount])=>{
-  if(amount>0&&label.startsWith('Bonus ')&&label!=='Bonus variabile mese su mese')
+  if(amount!==null&&amount>0&&label.startsWith('Bonus ')&&label!=='Bonus budget personale')
    badges.push({key:'row:'+label+':'+amount,group:badgeGroup(label),label:label.replace(/^Bonus /,''),detail:'Obiettivo sbloccato',amount:'+'+eur(amount),tag:'Bonus'});
  });
  return badges;
 }
+function repartiForRole(role){
+ if(['Dipendente CAF','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role))return{Utility:false,'Extra Utility':false,Card:true};
+ if(role.includes('Extra Utility'))return{Utility:false,'Extra Utility':true,Card:false};
+ if(['Direttore Sviluppo Rete (DS Rete)','Direttore Commerciale Utility (DC Utility)'].includes(role))return{Utility:true,'Extra Utility':false,Card:false};
+ return{Utility:true,'Extra Utility':true,Card:true};
+}
+function objectiveTargets(role){
+ const c=db.commissions[role]||{};const eur=v=>money(Number(v)||0);
+ const top=['Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'].includes(role);
+ const t={Utility:'', 'Extra Utility':'', Card:''};
+ if(role==='Family Advisor'){t.Utility='Obiettivo: 51 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto 51: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Obiettivo: 3 prodotti (bonus € 100) · 5 prodotti bonus € 200 · 10 prodotti bonus € 500.';t.Card='Obiettivo: 15 Card (bonus € 100) · 30 Card bonus € 300.';}
+ else if(role==='Local Manager'){t.Utility='Squadra — obiettivo: 101 contratti ufficio → fisso € 900 (201 → € 1.000 · 251+ → € 1.200 e gettone € 5).';t['Extra Utility']='Squadra — obiettivo: 8 prodotti (bonus € 150) · 15 bonus € 300 · 25 bonus € 600. Tariffa a scaglioni da 5 prodotti.';t.Card='Squadra — obiettivo: 50 Card (bonus € 200) · 100 Card bonus € 500.';}
+ else if(role==='Regional Manager'){t.Utility='Obiettivo: 1.500 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Obiettivo: 5 prodotti, tariffa a scaglioni (€ 5 / € 7,50 / € 10).';t.Card='Obiettivo: 300 Card (bonus € 500) · 500 Card bonus € 1.000.';}
+ else if(role==='Dipendente CAF'){t.Card='Obiettivo: 15 Card. Solo reparto Card, nessun fisso.';}
+ else if(role==='Direttore Sviluppo Rete (DS Rete)'){t.Utility='Solo Utility luce/gas/telefonia. Obiettivo: 5 uffici a obiettivo (Altri parametri) + bonus variabile mese su mese.';}
+ else if(role==='Direttore Commerciale Utility (DC Utility)'){t.Utility='Solo Utility luce/gas/telefonia. Obiettivo uffici: 5-6 bonus € 1.000 · 7-9 bonus € 1.500 · 10-15 bonus € 2.000.';}
+ else if(role.includes('Extra Utility')){t['Extra Utility']='Solo Extra Utility. Obiettivo: 6 uffici a budget → tariffa '+eur(c.euObj??c.eu)+' e bonus € 500 (7-9 bonus € 800 · 10+ bonus € 1.500).';}
+ else if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){t.Card='Solo Card. Obiettivo uffici: 5 bonus € 500 · 7-9 bonus € 800 · 10 bonus € 1.200.';}
+ else if(top){t.Utility='Su tutto. Obiettivo: 5 uffici a obiettivo (Altri parametri).';t['Extra Utility']=t.Utility;t.Card=t.Utility;}
+ return t;
+}
 function objectiveFlags(role,inp,r){
  const ctr=+inp.ctr||0,eu=+inp.eu||0,uff=+inp.ufficiObj||0,cardTot=r.cardTot||0;
  const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
+ const top=['Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'].includes(role);
+ const caf=['Dipendente CAF','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role);
  return {
-  Utility:(role==='Family Advisor'&&ctr>=51)||(role==='Local Manager'&&(ctr>=101||pg>=45))||(role==='Regional Manager'&&ctr>=1500)||(role==='Direttore Commerciale Utility (DC Utility)'&&uff>=5),
-  'Extra Utility':(role==='Family Advisor'&&eu>=3)||(role==='Local Manager'&&(eu>=8||pe>=3))||(role==='Regional Manager'&&eu>=5)||(role.includes('Extra Utility')&&uff>=6),
-  Card:(role==='Family Advisor'&&cardTot>=15)||(role==='Local Manager'&&(cardTot>=50||pc>=15))||(role==='Regional Manager'&&cardTot>=300)||((role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)')&&uff>=5)
+  Utility:(role==='Family Advisor'&&ctr>=51)||(role==='Local Manager'&&ctr>=101)||(role==='Regional Manager'&&ctr>=1500)||(['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo Rete (DS Rete)'].includes(role)&&uff>=5)||(top&&uff>=5),
+  'Extra Utility':(role==='Family Advisor'&&eu>=3)||(role==='Local Manager'&&eu>=8)||(role==='Regional Manager'&&eu>=5)||(role.includes('Extra Utility')&&uff>=6)||(top&&uff>=5),
+  Card:(role==='Family Advisor'&&cardTot>=15)||(role==='Local Manager'&&cardTot>=50)||(role==='Regional Manager'&&cardTot>=300)||(role==='Dipendente CAF'&&cardTot>=15)||((role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)')&&uff>=5)||(top&&uff>=5),
+  'Pers Utility':role==='Local Manager'&&pg>=45,
+  'Pers Extra Utility':role==='Local Manager'&&pe>=3,
+  'Pers Card':role==='Local Manager'&&pc>=15,
+  Altri:uff>=5||(+inp.bonusVar||0)>0
  };
 }
+function renderRoleSections(role){
+ const rep=role?repartiForRole(role):{Utility:true,'Extra Utility':true,Card:true};
+ const targets=role?objectiveTargets(role):{Utility:'','Extra Utility':'',Card:''};
+ [['Utility','secUtility','targetUtility'],['Extra Utility','secExtraUtility','targetExtraUtility'],['Card','secCard','targetCard']].forEach(([name,secId,targetId])=>{
+  const sec=document.getElementById(secId),tg=document.getElementById(targetId);
+  if(sec)sec.hidden=!rep[name];
+  if(tg)tg.textContent=targets[name]||'';
+ });
+}
 function renderObjectiveFlags(flags){
- [['Utility','flagUtility','secUtility'],['Extra Utility','flagExtraUtility','secExtraUtility'],['Card','flagCard','secCard']].forEach(([name,flagId,secId])=>{
+ [['Utility','flagUtility','secUtility'],['Extra Utility','flagExtraUtility','secExtraUtility'],['Card','flagCard','secCard'],['Pers Utility','flagPersUtility','secPersUtility'],['Pers Extra Utility','flagPersExtraUtility','secPersExtraUtility'],['Pers Card','flagPersCard','secPersCard'],['Altri','flagAltri','secAltri']].forEach(([name,flagId,secId])=>{
   const flag=document.getElementById(flagId),sec=document.getElementById(secId);if(!flag||!sec)return;
   const on=!!flags[name];
   flag.hidden=!on;
@@ -553,7 +631,13 @@ function renderFixedStatus(role,inp){
    +chip('Da '+c.soglia+' contratti',c.fissoSopra,reached?'reached':'');
  }else if(Number(c.fisso)>0){
   el.innerHTML=chip('Automatico',c.fisso,'current');
- }else el.innerHTML='';
+ }else{
+  const rep=repartiForRole(role);const parts=['<span class="fixed-chip current">Nessun fisso · <b>solo provvigioni automatiche</b></span>'];
+  if(rep.Utility)parts.push('<span class="fixed-chip">Utility <b>'+money(c.utility)+'</b> / gettone</span>');
+  if(rep['Extra Utility'])parts.push('<span class="fixed-chip">Extra Utility <b>'+money(c.eu)+'</b> / prodotto'+(Number(c.euObj)!==Number(c.eu)?' · obiettivo <b>'+money(c.euObj)+'</b>':'')+'</span>');
+  if(rep.Card)parts.push('<span class="fixed-chip">Card <b>'+money(c.cardSilver)+'</b>'+(Number(c.cardBusiness)!==Number(c.cardSilver)?'–<b>'+money(c.cardBusiness)+'</b>':'')+' / Card</span>');
+  el.innerHTML=parts.join('');
+ }
 }
 function renderBonusBadges(badges){
  const rail=document.getElementById('bonusRail'),layout=document.getElementById('reteLayout');
@@ -572,10 +656,10 @@ function renderBonusBadges(badges){
 function calcRete(){
  const role=document.getElementById('deptRole').value;
  const tb=document.getElementById('reteBreakdown');if(!tb)return;
- if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';renderBonusBadges([]);renderObjectiveFlags({});renderFixedStatus('',{});return}
+ if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';renderBonusBadges([]);renderObjectiveFlags({});renderFixedStatus('',{});renderRoleSections('');return}
  const inp=reteInputs();const r=computeRete(role,inp,db.commissions);
- renderBonusBadges(unlockedBadges(role,inp,r));renderObjectiveFlags(objectiveFlags(role,inp,r));renderFixedStatus(role,inp);
- tb.innerHTML=r.rows.map(([l,a])=>'<tr><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
+ renderRoleSections(role);renderBonusBadges(unlockedBadges(role,inp,r));renderObjectiveFlags(objectiveFlags(role,inp,r));renderFixedStatus(role,inp);
+ tb.innerHTML=r.rows.map(([l,a])=>a===null?'<tr class="sim-sep"><th colspan="2">'+esc(l)+'</th></tr>':'<tr'+(l.startsWith('Subtotale')?' class="sim-subtotal"':'')+'><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
   +'<tr><th style="font-size:15px">TOTALE '+esc(role)+'</th><td style="text-align:right;font-size:17px"><b>'+money(r.total)+'</b></td></tr>';
  document.getElementById('reteTotalPill').textContent='Totale '+money(r.total);
 }
@@ -967,7 +1051,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-flag-obiettivi"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-tutti-ruoli-local-personale-squadra"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
