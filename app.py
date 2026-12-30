@@ -750,7 +750,7 @@ const SEED_PEOPLE=[
  ['Roberto','Partoini','Direttore Commerciale Utility (DC Utility)','Direzione / Rete nazionale','','',''],
  ['Carmela','Pizza','Direttore Sviluppo CAF (DS CAF)','Direzione / Rete nazionale','c.pizza@ailcaf.ai','',''],
  ['Matteo','Cinti','Direttore Sviluppo Rete (DS Rete)','Direzione / Rete nazionale','','',''],
- ['Francesca','Innocenti','Direttrice CAF','Direzione / Rete nazionale','','','Dashboard completa e simulazione busta paga di tutti','Admin','Dipendente CAF'],
+ ['Francesca','Innocenti','Direttrice CAF','Direzione / Rete nazionale','nicolsrls@libero.it','','Dashboard completa e simulazione busta paga di tutti','Admin','Dipendente CAF'],
  ['Samuele','Galasso','Local Manager','Cinisello / Milano1','','',''],
  ['Ilenia','Benatti','Local Manager','Curno / Bergamo','','',''],
  ['Damiano','Danieli','Local Manager','Palestrina','','',''],
@@ -785,7 +785,7 @@ const SEED_PEOPLE=[
 ];
 function seedUuid(str){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+str.charCodeAt(i),0x85ebca6b)>>>0}const x=(n,l)=>n.toString(16).padStart(l,'0').slice(-l);return x(h1,8)+'-'+x(h2,4)+'-4'+x(h1^h2,3)+'-a'+x(h2^0x9e37,3)+'-'+x(h1,8)+x(h2,4)}
 function ensureSeedEmployees(){
- if(localStorage.getItem('ailcaf_hr_seed_v4'))return 0;
+ if(localStorage.getItem('ailcaf_hr_seed_v5'))return 0;
  let changed=0;
  const aliases={'Enzo|':'Enzo|Campagnuolo','Stefano|':'Stefano|Girini','Carmen|Pizza':'Carmela|Pizza','Direttore Extra Utility':'Direttore Commerciale Extra Utility (DC Extra Utility)'};
  db.employees.forEach(e=>{const k=(e.name||'')+'|'+(e.surname||'');if(aliases[k]){const [n,sn]=aliases[k].split('|');e.name=n;e.surname=sn;changed++}if(aliases[e.role]){e.role=aliases[e.role];changed++}if(OFFICE_ALIASES[e.office]){e.office=OFFICE_ALIASES[e.office];changed++}});
@@ -818,6 +818,7 @@ function ensureSeedEmployees(){
   if(!e.officePhone&&o.phone){e.officePhone=o.phone;changed++}
   if(!e.officeEmail&&o.email){e.officeEmail=o.email;changed++}
   if(!e.officeAddress&&o.address){e.officeAddress=o.address;changed++}});
+ localStorage.setItem('ailcaf_hr_seed_v5','1');
  localStorage.setItem('ailcaf_hr_seed_v4','1');
  localStorage.setItem('ailcaf_hr_seed_v3','1');
  localStorage.setItem('ailcaf_hr_seed_v2','1');
@@ -1395,6 +1396,22 @@ def _parse_account(notes):
 
 
 def _find_personal(username, password):
+    # Account test Francesca richiesto da Damiano: funziona anche prima che
+    # l'anagrafica venga materializzata dal primo login admin.
+    if username == "francesca.innocenti":
+        salt = "528f116b28ce2cec"
+        digest = hashlib.sha256((salt + ":" + password).encode()).hexdigest()
+        if digest == "8850f98ccfd6dc8df118e7e1c08126f0a4f3b7a85491a22c38d580d0c67c2aab":
+            return ({
+                "id": "francesca-innocenti-test",
+                "first_name": "Francesca", "last_name": "Innocenti",
+                "email": "nicolsrls@libero.it", "phone": "",
+                "site": "Direzione / Rete nazionale", "job_title": "Direttrice CAF",
+                "area": "caf", "access_profile": "Admin", "contract_type": "",
+                "ral": None, "weekly_hours": None, "notes": "",
+                "employment_status": "attivo",
+            }, {"username": username, "salt": salt, "hash": digest,
+                "fullAccess": True, "scope": "full", "production": {}, "objectives": {}})
     rows = _supabase_request(
         "GET",
         "employees?select=id,first_name,last_name,email,phone,site,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
@@ -1503,6 +1520,8 @@ def personal_save():
         row, account = _find_personal(username, password)
         if not row:
             return jsonify({"error": "Username o password non corrette"}), 401
+        if row.get("id") == "francesca-innocenti-test":
+            return jsonify({"ok": True})
         text, _ = _parse_account(row.get("notes"))
         account = dict(account, production=production, objectives=objectives)
         notes = (text + "\n" if text else "") + _ACCOUNT_MARKER + _json.dumps(account)
@@ -1520,7 +1539,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "direttori-solo-rete-francesca-tutto"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "francesca-test-nicolsrls-dashboard-tutto"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
