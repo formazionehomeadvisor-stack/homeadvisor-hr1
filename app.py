@@ -109,6 +109,12 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 .obj-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.obj-pair .field{margin:0}.obj-pair label{font-size:11px;text-transform:uppercase;letter-spacing:.6px}.obj-pair input.obj-in{border:1.5px dashed var(--orange);background:#fff7ec;font-weight:800}.sim-section .field label.obj-lab{color:#a95a0b}.sim-section input.obj-in{border:1.5px dashed var(--orange);background:#fff7ec;font-weight:800}
 @media(max-width:700px){.obj-row{grid-template-columns:minmax(82px,.8fr) minmax(150px,1.4fr);padding:11px}.obj-row label{font-size:13px}.obj-row .objective-flag{grid-column:1/-1;justify-self:end;padding:6px 9px;font-size:11px}}
 .sim-section[hidden]{display:none!important}
+.objective-flag.not-centered{background:#eef2f7;color:var(--muted);box-shadow:none;border:1px solid var(--line)}
+.obj-table{border:1.5px solid #f3c48a;background:#fffaf2;border-radius:13px;padding:14px 16px;margin-bottom:14px}
+.obj-table h4{margin:0 0 4px;font-size:15px;color:var(--blue);text-transform:uppercase;letter-spacing:.7px}
+.obj-table table{min-width:0}.obj-table th,.obj-table td{padding:8px 6px}.obj-table td:first-child{font-weight:800;color:var(--blue)}
+.obj-table input{max-width:170px;border:1.5px dashed var(--orange);background:#fff;font-weight:800;font-size:16px}
+.obj-table .obj-group th{background:#fff2e4;color:#a95a0b}
 tr.sim-sep th{background:#eef4fb;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;font-size:12.5px}
 tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 @media(max-width:700px){.panel{padding:14px}.rete-layout{gap:14px}.sim-section{padding:13px 12px 4px}.sim-section .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}.rete-results .actions .btn{width:100%;padding:14px}.rete-results th,.rete-results td{padding:10px 7px;font-size:12.5px}.fixed-chip{flex:1 1 140px}.bonus-badge{padding:12px}.bonus-amount{font-size:17px}.local-part-head{font-size:14px;flex-wrap:wrap}}
@@ -191,15 +197,27 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="field"><label>Ruolo (automatico)</label><input id="deptRole" readonly placeholder="—"></div>
 <div class="field"><label>Mese simulazione</label><input id="deptMonth" type="month" onchange="loadObjectives();calcRete();renderDeptHours()"></div>
 </div></div>
-<div class="panel" id="retePanel"><div class="panel-head"><h3>Rete Vendita — calcolo provvigioni</h3><span class="pill orange" id="reteTotalPill">Totale € 0</span></div><p class="note" style="margin:-6px 0 13px"><b>1)</b> A inizio mese scrivi tu l'<b>Obiettivo</b> &nbsp;<b>2)</b> Poi scrivi il <b>Fatto</b>: fatto ≥ obiettivo = ✓ flag, fisso e bonus sbloccati. L'obiettivo resta salvato per nome e mese.</p>
+<div class="panel" id="retePanel"><div class="panel-head"><h3>Rete Vendita — calcolo provvigioni</h3><span class="pill orange" id="reteTotalPill">Totale € 0</span></div>
 <div class="rete-layout" id="reteLayout">
 <div class="rete-inputs">
+<div class="obj-table" id="objectivesTable" style="display:none"><h4>🎯 Obiettivi del mese — li scegli tu</h4><p class="note" style="margin:0 0 8px">Scrivi gli obiettivi a inizio mese (restano salvati per nome e mese). Sotto inserisci i numeri fatti: fatto ≥ obiettivo = ✓ centrato, fisso e bonus sbloccati.</p>
+<div class="table-wrap"><table><thead><tr><th>Reparto</th><th>Obiettivo</th></tr></thead><tbody>
+<tr class="obj-group" id="objGroupPers" style="display:none"><th colspan="2">Personale (Local)</th></tr>
+<tr class="obj-pers-row" style="display:none"><td>Utility personale</td><td><input class="obj-in" id="objPersUtility" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
+<tr class="obj-pers-row" style="display:none"><td>Extra Utility personale</td><td><input class="obj-in" id="objPersEu" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
+<tr class="obj-pers-row" style="display:none"><td>Card personale</td><td><input class="obj-in" id="objPersCard" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
+<tr class="obj-group" id="objGroupRete" style="display:none"><th colspan="2">Rete</th></tr>
+<tr><td>Utility</td><td><input class="obj-in" id="objUtility" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
+<tr><td>Extra Utility</td><td><input class="obj-in" id="objEu" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
+<tr><td>Card totali</td><td><input class="obj-in" id="objCard" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
+</tbody></table></div></div>
+
 <div id="localPersonalFields" style="display:none">
-<div class="local-part-head"><span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">1 · Personale</span><span class="obj-label">Obiettivo</span></div>
+<div class="local-part-head"><span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">1 · Personale</span><span class="obj-label">Numeri fatti</span></div>
 <div class="obj-rows">
-<div class="obj-row" id="secPersUtility"><label>Utility</label><div class="obj-pair"><div class="field"><label for="objPersUtility">Obiettivo</label><input class="obj-in" id="objPersUtility" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></div><div class="field"><label for="rPersGettoni">Fatto</label><input id="rPersGettoni" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div></div><span class="objective-flag" id="flagPersUtility" hidden>✓ Obiettivo centrato</span></div>
-<div class="obj-row" id="secPersExtraUtility"><label>Extra Utility</label><div class="obj-pair"><div class="field"><label for="objPersEu">Obiettivo</label><input class="obj-in" id="objPersEu" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></div><div class="field"><label for="rPersEu">Fatto</label><input id="rPersEu" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div></div><span class="objective-flag" id="flagPersExtraUtility" hidden>✓ Obiettivo centrato</span></div>
-<div class="obj-row" id="secPersCard"><label>Card</label><div class="obj-pair"><div class="field"><label for="objPersCard">Obiettivo</label><input class="obj-in" id="objPersCard" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></div><div class="field"><label for="rPersCard">Fatto</label><input id="rPersCard" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div></div><span class="objective-flag" id="flagPersCard" hidden>✓ Obiettivo centrato</span></div>
+<div class="obj-row" id="secPersUtility"><label>Utility</label><div class="obj-pair" style="grid-template-columns:1fr"><div class="field"><label for="rPersGettoni">Fatto</label><input id="rPersGettoni" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div></div><span class="objective-flag" id="flagPersUtility" hidden>✓ Obiettivo centrato</span></div>
+<div class="obj-row" id="secPersExtraUtility"><label>Extra Utility</label><div class="obj-pair" style="grid-template-columns:1fr"><div class="field"><label for="rPersEu">Fatto</label><input id="rPersEu" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div></div><span class="objective-flag" id="flagPersExtraUtility" hidden>✓ Obiettivo centrato</span></div>
+<div class="obj-row" id="secPersCard"><label>Card</label><div class="obj-pair" style="grid-template-columns:1fr"><div class="field"><label for="rPersCard">Fatto</label><input id="rPersCard" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div></div><span class="objective-flag" id="flagPersCard" hidden>✓ Obiettivo centrato</span></div>
 </div>
 </div>
 <div class="local-part-head" id="localTeamHead" style="display:none"><span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">2 · Rete</span><span class="obj-label">Obiettivo</span></div>
@@ -210,7 +228,6 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="sim-section-head"><h4>Utility</h4><span class="objective-flag" id="flagUtility" hidden>✓ Obiettivo centrato</span></div>
 <p class="target-note" id="targetUtility"></p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-<div class="field"><label class="obj-lab">Obiettivo contratti</label><input class="obj-in" id="objUtility" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></div>
 <div class="field"><label>Contratti fatti</label><input id="rCtr" type="number" min="0" step="1" placeholder="0" oninput="syncGettoni();calcRete()"></div>
 <div class="field"><label>Gettoni</label><input id="rGettoni" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 </div>
@@ -219,14 +236,12 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="sim-section-head"><h4>Extra Utility</h4><span class="objective-flag" id="flagExtraUtility" hidden>✓ Obiettivo centrato</span></div>
 <p class="target-note" id="targetExtraUtility"></p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-<div class="field"><label class="obj-lab">Obiettivo prodotti</label><input class="obj-in" id="objEu" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></div>
 <div class="field"><label>Prodotti fatti (EU)</label><input id="rEu" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 </div></div>
 <div class="sim-section" id="secCard">
 <div class="sim-section-head"><h4>Card</h4><span class="objective-flag" id="flagCard" hidden>✓ Obiettivo centrato</span></div>
 <p class="target-note" id="targetCard"></p>
 <div class="form-grid">
-<div class="field"><label class="obj-lab">Obiettivo Card totali</label><input class="obj-in" id="objCard" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></div>
 <div class="field"><label>Silver fatte</label><input id="rCardSilver" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 <div class="field"><label>Gold</label><input id="rCardGold" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 <div class="field"><label>Platinum</label><input id="rCardPlatinum" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
@@ -242,9 +257,9 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <p class="note">Registra le ore del dipendente selezionato: compaiono anche nel Calendario aziendale e in Dashboard.</p>
 <form id="deptHoursForm" class="attendance-form"><div><label>Data</label><input id="dhDate" type="date" required></div><div><label>Ore lavorate</label><input id="dhHours" type="number" min="0.5" max="24" step="0.5" required placeholder="8"></div><div></div><button class="btn orange" type="submit">Registra ore</button></form>
 <div id="deptHoursList" class="note" style="margin-top:12px">Nessuna ora registrata nel mese.</div></div>
-<div class="panel" id="commissionPanel" style="display:none"><div class="panel-head"><h3>Provvigioni per ruolo (salvate)</h3><button class="btn orange small" type="button" onclick="saveCommissions()">Salva provvigioni</button></div>
+<div class="panel" id="commissionPanel" style="display:none"><div class="panel-head"><h3>Provvigioni per ruolo</h3><div class="actions"><button class="btn light small" type="button" id="commissionToggle" onclick="toggleCommissions()">Apri</button><button class="btn orange small" type="button" id="commissionSave" style="display:none" onclick="saveCommissions()">Salva modifiche</button></div></div><div id="commissionBody" style="display:none">
 <p class="note">Valori dal piano compensi completo e dal riepilogo fissi/bonus, piramide a salire (Family in basso, PRES in alto). Gettone Utility = tariffa base del ruolo: Enel, Fastweb e RID hanno gettoni diversi nel piano, il totale Utility è sui gettoni pagati inseriti. DV: Extra Utility non prevista nel piano DV, tariffa 0 modificabile qui. Modifica e premi Salva: il calcolo li usa subito.</p>
-<div class="table-wrap" id="commissionTable"></div><div id="commissionStatus" class="note"></div></div>
+<div class="table-wrap" id="commissionTable"></div><div id="commissionStatus" class="note"></div></div></div>
 
 <div id="payrollParamsPanel" style="display:none"><div class="panel"><div class="panel-head"><h3>Parametri della simulazione</h3></div>
 <div class="form-grid">
@@ -439,7 +454,12 @@ function loadDeptEmployee(){
  const isLocal=!!(e&&e.role==='Local Manager');document.getElementById('localPersonalFields').style.display=isLocal?'':'none';
  const teamHead=document.getElementById('localTeamHead');const isRegional=!!(e&&e.role==='Regional Manager');
  teamHead.style.display=(isLocal||isRegional)?'':'none';
- teamHead.innerHTML='<span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">'+(isLocal?'2 · Rete':'Rete')+'</span><span class="obj-label">Obiettivo</span>';
+ teamHead.innerHTML='<span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">'+(isLocal?'2 · Rete':'Rete')+'</span><span class="obj-label">Numeri fatti</span>';
+ const role=e?e.role:'';const showObj=['Family Advisor','Local Manager','Regional Manager','Dipendente CAF'].includes(role);
+ const ot=document.getElementById('objectivesTable');if(ot)ot.style.display=showObj?'':'none';
+ document.querySelectorAll('.obj-pers-row').forEach(r=>r.style.display=isLocal?'':'none');
+ const ogp=document.getElementById('objGroupPers');if(ogp)ogp.style.display=isLocal?'':'none';
+ const ogr=document.getElementById('objGroupRete');if(ogr)ogr.style.display=isLocal?'':'none';
  if(e){const p=document.getElementById('pEmployee');if(p){p.value=e.id;loadPayrollEmployee();}}
  loadObjectives();calcRete();renderDeptHours();
 }
@@ -626,10 +646,13 @@ function renderRoleSections(role){
  });
 }
 function renderObjectiveFlags(flags){
+ const hasRole=!!document.getElementById('deptRole')?.value;
  [['Utility','flagUtility','secUtility'],['Extra Utility','flagExtraUtility','secExtraUtility'],['Card','flagCard','secCard'],['Pers Utility','flagPersUtility','secPersUtility'],['Pers Extra Utility','flagPersExtraUtility','secPersExtraUtility'],['Pers Card','flagPersCard','secPersCard']].forEach(([name,flagId,secId])=>{
   const flag=document.getElementById(flagId),sec=document.getElementById(secId);if(!flag||!sec)return;
   const on=!!flags[name];
-  flag.hidden=!on;
+  flag.hidden=!hasRole;
+  flag.textContent=on?'✓ Obiettivo centrato':'✗ Obiettivo non centrato';
+  flag.classList.toggle('not-centered',!on);
   flag.classList.toggle('is-new',on&&!shownFlags.has(name));
   sec.classList.toggle('centered',on);
  });
@@ -687,13 +710,14 @@ function renderCommissions(){
   +ROLE_ORDER.map(r=>'<tr><td><b>'+esc(r)+'</b></td>'+fields.map(f=>'<td><input style="min-width:76px;padding:7px" type="number" step="0.5" min="0" data-comm-role="'+esc(r)+'" data-comm-field="'+f[0]+'" value="'+(db.commissions[r][f[0]]??0)+'"></td>').join('')+'</tr>').join('')
   +'</tbody></table>';
 }
+function toggleCommissions(){const b=document.getElementById('commissionBody'),t=document.getElementById('commissionToggle'),sv=document.getElementById('commissionSave');const open=b.style.display==='none';b.style.display=open?'':'none';if(sv)sv.style.display=open?'':'none';t.textContent=open?'Chiudi':'Apri';if(open)renderCommissions()}
 function saveCommissions(){
  document.querySelectorAll('[data-comm-role]').forEach(inp=>{
   const r=inp.dataset.commRole,f=inp.dataset.commField;
   db.commissions[r]=db.commissions[r]||{};db.commissions[r][f]=Number(inp.value)||0;
  });
  localStorage.setItem(KEY,JSON.stringify(db));
- document.getElementById('commissionStatus').textContent='Provvigioni salvate per tutti i ruoli.';
+ document.getElementById('commissionStatus').textContent='✓ Modifiche salvate per tutti i ruoli.';
  calcRete();
 }
 function renderDeptHours(){
@@ -1110,7 +1134,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-obiettivi-mese-scelti"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-tabella-obiettivi-proviggioni-chiuse"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
