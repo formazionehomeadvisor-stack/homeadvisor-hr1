@@ -61,6 +61,27 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 #authError{color:#bd3434;font-size:13px;margin-top:12px;min-height:18px}
 #authUserBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;color:#d9e6f4;font-size:13px}
 #authUserBar button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:7px;padding:6px 10px;cursor:pointer}
+/* Badge obiettivi sbloccati nel simulatore (a destra, niente popup) */
+.rete-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.rete-layout.has-bonuses{grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"inputs rail" "results rail"}
+.rete-inputs{grid-area:inputs;min-width:0}.rete-results{grid-area:results;min-width:0}
+.bonus-rail{grid-area:rail;position:sticky;top:16px}
+.bonus-rail[hidden]{display:none!important}
+.bonus-rail h4{margin:2px 0 12px;font-size:14px;color:var(--blue);display:flex;align-items:center;gap:8px}
+.bonus-rail h4 .bonus-count{background:var(--orange);color:#fff;border-radius:99px;padding:2px 9px;font-size:12px}
+.bonus-badge{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#eaf7f0,#fff7ec);border:1.5px solid #9fd8ba;border-left:6px solid var(--green);border-radius:14px;padding:13px 15px;margin-bottom:11px;box-shadow:0 4px 14px #16865b1f}
+.bonus-badge .bonus-check{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;box-shadow:0 3px 9px #16865b55}
+.bonus-badge .bonus-text{min-width:0;flex:1}
+.bonus-badge .bonus-label{font-size:13px;font-weight:800;color:var(--ink);line-height:1.3}
+.bonus-badge .bonus-detail{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.bonus-badge .bonus-amount{flex:0 0 auto;text-align:right;font-size:19px;font-weight:900;color:var(--green);white-space:nowrap}
+.bonus-badge .bonus-amount small{display:block;font-size:10px;font-weight:800;color:#a95a0b;text-transform:uppercase;letter-spacing:.6px}
+.bonus-badge.is-new{animation:bonusPop .55s cubic-bezier(.2,1.6,.4,1) both}
+.bonus-badge.is-new .bonus-check{animation:bonusCheck .55s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes bonusPop{0%{opacity:0;transform:translateX(34px) scale(.88)}60%{opacity:1;transform:translateX(-4px) scale(1.03)}100%{opacity:1;transform:none}}
+@keyframes bonusCheck{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
+@media(max-width:1050px){.rete-layout.has-bonuses{grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "rail" "results"}.bonus-rail{position:static}.bonus-badge.is-new{animation-name:bonusPopUp}@keyframes bonusPopUp{0%{opacity:0;transform:translateY(18px) scale(.94)}100%{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){.bonus-badge.is-new,.bonus-badge.is-new .bonus-check{animation:none}}
 
 </style>
 </head>
@@ -141,6 +162,8 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <div class="field"><label>Mese simulazione</label><input id="deptMonth" type="month"></div>
 </div></div>
 <div class="panel" id="retePanel"><div class="panel-head"><h3>Rete Vendita — calcolo provvigioni</h3><span class="pill orange" id="reteTotalPill">Totale € 0</span></div>
+<div class="rete-layout" id="reteLayout">
+<div class="rete-inputs">
 <div class="form-grid">
 <div class="field"><label>UTILITY — Contratti (CTR) caricati</label><input id="rCtr" type="number" min="0" step="1" value="0" oninput="syncGettoni();calcRete()"></div>
 <div class="field"><label>UTILITY — Gettoni pagati</label><input id="rGettoni" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
@@ -159,9 +182,14 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <div class="field"><label>Personale — Extra Utility</label><input id="rPersEu" type="number" min="0" step="1" value="5" oninput="calcRete()"></div>
 <div class="field"><label>Personale — Card</label><input id="rPersCard" type="number" min="0" step="1" value="15" oninput="calcRete()"></div>
 </div></div>
+</div>
+<aside class="bonus-rail" id="bonusRail" hidden aria-live="polite"></aside>
+<div class="rete-results">
 <div class="table-wrap"><table><tbody id="reteBreakdown"></tbody></table></div>
 <div class="actions" style="margin-top:12px"><button class="btn orange" type="button" onclick="saveReteSimulation()">Salva simulazione</button></div>
-<div id="reteSaved" class="note" style="margin-top:10px"></div></div>
+<div id="reteSaved" class="note" style="margin-top:10px"></div>
+</div>
+</div></div>
 <div class="panel" id="hoursPanel" style="display:none"><div class="panel-head"><h3>Calendario ore lavorate</h3><span class="pill" id="hoursTotalPill">0 h nel mese</span></div>
 <p class="note">Registra le ore del dipendente selezionato: compaiono anche nel Calendario aziendale e in Dashboard.</p>
 <form id="deptHoursForm" class="attendance-form"><div><label>Data</label><input id="dhDate" type="date" required></div><div><label>Ore lavorate</label><input id="dhHours" type="number" min="0.5" max="24" step="0.5" required placeholder="8"></div><div></div><button class="btn orange" type="submit">Registra ore</button></form>
@@ -438,11 +466,37 @@ function computeRete(role,inp,comm){
 }
 //CALC_END
 function reteInputs(){const v=id=>Number(document.getElementById(id).value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:v('rUfficiObj'),bonusVar:v('rBonusVar')}}
+// Badge a destra: solo obiettivi effettivamente sbloccati, niente popup e niente se non raggiunti.
+let shownBonusKeys=new Set();
+function unlockedBadges(role,inp,r){
+ const c=db.commissions[role]||{};const ctr=+inp.ctr||0,eu=+inp.eu||0,uff=+inp.ufficiObj||0;const badges=[];
+ const eur=v=>money(Number(v)||0);
+ if(role==='Family Advisor'&&ctr>=51)badges.push({key:'family-51',label:'51 contratti raggiunti',detail:'Fisso sbloccato · gettone Utility '+eur(c.utilitySopra),amount:eur(c.fissoSopra),tag:'Fisso'});
+ if(role==='Local Manager'&&ctr>=101){const t=ctr>=251?251:ctr>=201?201:101;const f=ctr>=251?1200:ctr>=201?1000:900;badges.push({key:'local-'+t,label:t+' contratti ufficio raggiunti',detail:'Fisso sbloccato'+(ctr>=251?' · gettone Utility '+eur(c.utilitySopra):''),amount:eur(f),tag:'Fisso'});}
+ if(role==='Regional Manager'&&ctr>=1500)badges.push({key:'regional-1500',label:'1.500 contratti raggiunti',detail:'Fisso sbloccato · gettone Utility '+eur(c.utilitySopra),amount:eur(c.fissoSopra),tag:'Fisso'});
+ if(role.includes('Extra Utility')&&uff>=6)badges.push({key:'eu-tariffa-obiettivo',label:'Obiettivo uffici raggiunto',detail:'Tariffa Extra Utility sbloccata',amount:eur(c.euObj??c.eu)+' / prodotto',tag:'Tariffa'});
+ r.rows.forEach(([label,amount])=>{
+  if(amount>0&&label.startsWith('Bonus ')&&label!=='Bonus variabile mese su mese')
+   badges.push({key:'row:'+label+':'+amount,label:label.replace(/^Bonus /,''),detail:'Obiettivo sbloccato',amount:'+'+eur(amount),tag:'Bonus'});
+ });
+ return badges;
+}
+function renderBonusBadges(badges){
+ const rail=document.getElementById('bonusRail'),layout=document.getElementById('reteLayout');
+ if(!rail||!layout)return;
+ if(!badges.length){rail.hidden=true;rail.innerHTML='';layout.classList.remove('has-bonuses');shownBonusKeys=new Set();return}
+ const fresh=badges.filter(b=>!shownBonusKeys.has(b.key));
+ rail.hidden=false;layout.classList.add('has-bonuses');
+ rail.innerHTML='<h4>Obiettivi sbloccati <span class="bonus-count">'+badges.length+'</span></h4>'
+  +badges.map((b,i)=>'<div class="bonus-badge'+(fresh.includes(b)?' is-new':'')+'"'+(fresh.includes(b)?' style="animation-delay:'+(fresh.indexOf(b)*90)+'ms"':'')+'><div class="bonus-check" aria-hidden="true">✓</div><div class="bonus-text"><div class="bonus-label">'+esc(b.label)+'</div><div class="bonus-detail">'+esc(b.detail)+'</div></div><div class="bonus-amount"><small>'+esc(b.tag)+'</small>'+esc(b.amount)+'</div></div>').join('');
+ shownBonusKeys=new Set(badges.map(b=>b.key));
+}
 function calcRete(){
  const role=document.getElementById('deptRole').value;
  const tb=document.getElementById('reteBreakdown');if(!tb)return;
- if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';return}
- const r=computeRete(role,reteInputs(),db.commissions);
+ if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';renderBonusBadges([]);return}
+ const inp=reteInputs();const r=computeRete(role,inp,db.commissions);
+ renderBonusBadges(unlockedBadges(role,inp,r));
  tb.innerHTML=r.rows.map(([l,a])=>'<tr><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
   +'<tr><th style="font-size:15px">TOTALE '+esc(role)+'</th><td style="text-align:right;font-size:17px"><b>'+money(r.total)+'</b></td></tr>';
  document.getElementById('reteTotalPill').textContent='Totale '+money(r.total);
@@ -835,7 +889,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "piramide-ruoli-proviggioni-reparto"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "badge-obiettivi-sbloccati"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
