@@ -128,6 +128,45 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 </section>
 <section id="payroll" class="view">
 <div class="page-title"><div><h2>Simulatore busta paga</h2><div class="sub">Stima del netto dipendente e del costo complessivo aziendale</div></div><button class="btn light" onclick="window.print()">Stampa / Salva PDF</button></div>
+<div class="panel"><div class="panel-head"><h3>Reparto</h3></div>
+<div class="actions">
+<button class="btn light" type="button" id="deptBtnUfficio" onclick="setPayrollDept('Dipendente Ufficio')">Dipendente Ufficio</button>
+<button class="btn light" type="button" id="deptBtnCaf" onclick="setPayrollDept('Dipendente CAF')">Dipendente CAF</button>
+<button class="btn orange" type="button" id="deptBtnRete" onclick="setPayrollDept('Rete Vendita')">Rete Vendita</button>
+</div>
+<p class="note" id="deptNote">Rete Vendita: scegli il nome, il ruolo si imposta da solo. Inserisci contratti, Extra Utility e Card: fisso e bonus obiettivo si aggiungono in automatico.</p>
+<div class="form-grid">
+<div class="field"><label>Nome dipendente / consulente</label><select id="deptEmployee" onchange="loadDeptEmployee()"><option value="">Seleziona nome</option></select></div>
+<div class="field"><label>Ruolo (automatico)</label><input id="deptRole" readonly placeholder="—"></div>
+<div class="field"><label>Mese simulazione</label><input id="deptMonth" type="month"></div>
+</div></div>
+<div class="panel" id="retePanel"><div class="panel-head"><h3>Rete Vendita — calcolo provvigioni</h3><span class="pill orange" id="reteTotalPill">Totale € 0</span></div>
+<div class="form-grid">
+<div class="field"><label>UTILITY — Contratti (CTR) caricati</label><input id="rCtr" type="number" min="0" step="1" value="0" oninput="syncGettoni();calcRete()"></div>
+<div class="field"><label>UTILITY — Gettoni pagati</label><input id="rGettoni" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
+<div class="field"><label>EXTRA UTILITY — Prodotti venduti (EU)</label><input id="rEu" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
+<div class="field"><label>CARD — Silver</label><input id="rCardSilver" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
+<div class="field"><label>CARD — Gold</label><input id="rCardGold" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
+<div class="field"><label>CARD — Platinum</label><input id="rCardPlatinum" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
+<div class="field"><label>CARD — Business</label><input id="rCardBusiness" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
+</div>
+<div id="localPersonalFields" style="display:none"><p class="note"><b>Local Manager — produzione personale</b> (i campi sopra sono quelli dell'ufficio)</p>
+<div class="form-grid">
+<div class="field"><label>Personale — Gettoni utility</label><input id="rPersGettoni" type="number" min="0" step="1" value="45" oninput="calcRete()"></div>
+<div class="field"><label>Personale — Extra Utility</label><input id="rPersEu" type="number" min="0" step="1" value="5" oninput="calcRete()"></div>
+<div class="field"><label>Personale — Card</label><input id="rPersCard" type="number" min="0" step="1" value="15" oninput="calcRete()"></div>
+</div></div>
+<div class="table-wrap"><table><tbody id="reteBreakdown"></tbody></table></div>
+<div class="actions" style="margin-top:12px"><button class="btn orange" type="button" onclick="saveReteSimulation()">Salva simulazione</button></div>
+<div id="reteSaved" class="note" style="margin-top:10px"></div></div>
+<div class="panel" id="hoursPanel" style="display:none"><div class="panel-head"><h3>Calendario ore lavorate</h3><span class="pill" id="hoursTotalPill">0 h nel mese</span></div>
+<p class="note">Registra le ore del dipendente selezionato: compaiono anche nel Calendario aziendale e in Dashboard.</p>
+<form id="deptHoursForm" class="attendance-form"><div><label>Data</label><input id="dhDate" type="date" required></div><div><label>Ore lavorate</label><input id="dhHours" type="number" min="0.5" max="24" step="0.5" required placeholder="8"></div><div></div><button class="btn orange" type="submit">Registra ore</button></form>
+<div id="deptHoursList" class="note" style="margin-top:12px">Nessuna ora registrata nel mese.</div></div>
+<div class="panel"><div class="panel-head"><h3>Provvigioni per ruolo (salvate)</h3><button class="btn orange small" type="button" onclick="saveCommissions()">Salva provvigioni</button></div>
+<p class="note">Valori di partenza dalle slide Family Advisor / Local Manager e dal piano compensi Card. Modificali e premi Salva: restano salvati nel portale e il calcolo Rete Vendita li usa subito.</p>
+<div class="table-wrap" id="commissionTable"></div><div id="commissionStatus" class="note"></div></div>
+
 <div class="panel"><div class="panel-head"><h3>Simulazioni predefinite per ruolo</h3></div>
 <p class="note">Seleziona un ruolo, imposta i parametri della busta paga e salva il modello. Quando scegli un dipendente con quel ruolo, i parametri vengono caricati automaticamente.</p>
 <div class="form-grid"><div class="field"><label>Ruolo aziendale</label><select id="pRole" onchange="loadPayrollRole()"><option value="">Seleziona ruolo</option></select></div><div class="field" style="align-self:end"><button class="btn orange" type="button" onclick="savePayrollRole()">Salva simulazione per questo ruolo</button></div></div><div id="pRoleStatus" class="note"></div></div>
@@ -193,11 +232,12 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 <div class="field"><label>Città *</label><input id="eCity" required></div>
 <div class="field"><label>Provincia *</label><input id="eProvince" required maxlength="2" minlength="2" placeholder="Es. RM"></div>
 <div class="field"><label>Sede aziendale</label><input id="eOffice" placeholder="Es. Roma"></div>
-<div class="field"><label>Area aziendale *</label><select id="eArea" required><option value="">Seleziona area</option><option>Centralino e Backoffice</option><option>Rete</option></select></div>
+<div class="field"><label>Reparto / Area aziendale *</label><select id="eArea" required><option value="">Seleziona reparto</option><option>Dipendente Ufficio</option><option>Dipendente CAF</option><option>Rete Vendita</option><option>Centralino e Backoffice</option><option>Rete</option></select></div>
 <div class="field"><label>Ruolo aziendale *</label><select id="eRole" required onchange="syncAreaFromRole()">
 <option value="">Seleziona ruolo</option>
 <optgroup label="Centralino e Backoffice"><option>Centralinista</option><option>Operatore Call Center</option><option>Responsabile Centralino</option><option>Addetto Back Office</option><option>Responsabile Back Office</option><option>HR</option><option>Amministrazione</option></optgroup>
-<optgroup label="Rete"><option>Family Advisor</option><option>Team Leader</option><option>Assistant Manager</option><option>Local Manager</option><option>Regional Manager</option><option>Direttore Generale</option><option>Direttore Commerciale CAF</option><option>Direttore Commerciale Extrautility</option><option>Direttore Commerciale Utility</option><option>Direttore Sviluppo Rete</option><option>Direttore Sviluppo CAF</option><option>Direttore Vendite</option><option>Direttore Commerciale</option></optgroup>
+<optgroup label="Rete Vendita (dal più alto al più basso)"><option>Presidente (PRES)</option><option>Direttore Generale (DG)</option><option>Direttore Vendite (DV)</option><option>Direttore Commerciale CAF (DC CAF)</option><option>Direttore Extra Utility</option><option>Direttore Commerciale Utility (DC Utility)</option><option>Direttore Sviluppo CAF (DS CAF)</option><option>Direttore Sviluppo Rete (DS Rete)</option><option>Regional Manager</option><option>Local Manager</option><option>Dipendente CAF</option><option>Family Advisor</option></optgroup>
+<optgroup label="Altri ruoli"><option>Team Leader</option><option>Assistant Manager</option><option>Direttore Generale</option><option>Direttore Commerciale CAF</option><option>Direttore Commerciale Extrautility</option><option>Direttore Commerciale Utility</option><option>Direttore Sviluppo Rete</option><option>Direttore Sviluppo CAF</option><option>Direttore Vendite</option><option>Direttore Commerciale</option><option>Dipendente Ufficio</option></optgroup>
 </select></div>
 <div class="field"><label>Profilo di accesso *</label><select id="eAccess" required><option value="">Seleziona profilo</option><option>Super Admin</option><option>Admin</option><option>Programmatore</option><option>HR</option><option>Supervisor</option><option>Dipendente</option></select></div>
 <div class="field"><label>Data assunzione / inizio rapporto *</label><input id="eStart" type="date" required></div>
@@ -233,7 +273,7 @@ function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
 function empName(id){let e=db.employees.find(x=>x.id===id);return e?e.name+' '+e.surname:'Dipendente non presente'}
 function options(id){document.getElementById(id).innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('')}
-function syncAreaFromRole(){let role=document.getElementById('eRole').value;let central=['Centralinista','Operatore Call Center','Responsabile Centralino','Addetto Back Office','Responsabile Back Office','HR','Amministrazione'];document.getElementById('eArea').value=central.includes(role)?'Centralino e Backoffice':(role?'Rete':'')}
+function syncAreaFromRole(){let role=document.getElementById('eRole').value;let central=['Centralinista','Operatore Call Center','Responsabile Centralino','Addetto Back Office','Responsabile Back Office','HR','Amministrazione','Dipendente Ufficio'];document.getElementById('eArea').value=central.includes(role)?'Dipendente Ufficio':role==='Dipendente CAF'?'Dipendente CAF':(role?'Rete Vendita':'')}
 function toggleEmployeeDuration(){let fixed=eDurationType.value==='Determinato';employeeMonthsField.style.display=fixed?'block':'none';eMonths.required=fixed;if(!fixed){eMonths.value='';eEnd.value=''}}
 function updateEmployeeEndDate(){let start=eStart.value;let months=parseInt(eMonths.value,10);if(eDurationType.value!=='Determinato'||!start||!months||months<1){eEnd.value='';return}let d=new Date(start+'T12:00:00');let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));eEnd.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eAddress:e.address,eCivic:e.civic,eCap:e.cap,eCity:e.city,eProvince:e.province,eOffice:e.office,eArea:e.area,eRole:e.role,eAccess:e.access,eStart:e.start,eContractType:e.contractType,eDurationType:e.durationType,eMonths:e.months,eEnd:e.end,eLevel:e.level,eRal:e.ral,eHours:e.hours,eStatus:e.status,eNotes:e.notes,eId:e.id}))document.getElementById(k).value=v||''}toggleEmployeeDuration();updateEmployeeEndDate();openModal('employeeModal')}
@@ -280,6 +320,211 @@ function makePdf(title,lines,fileName){if(!window.jspdf?.jsPDF){alert('Generator
 function renderDocuments(){let el=document.getElementById('documentTable');el.innerHTML='<table><thead><tr><th>Dipendente</th><th>Documenti</th><th>Contratti</th><th>Buste paga</th></tr></thead><tbody>'+db.employees.map(e=>{const docs=db.documents.filter(d=>d.employee===e.id&&!['Busta paga','Contratto'].includes(d.type));const contracts=db.contracts.filter(c=>c.employee===e.id);const pays=db.documents.filter(d=>d.employee===e.id&&d.type==='Busta paga');const list=(arr,kind)=>arr.length?arr.map(x=>'<div style="margin:5px 0">'+esc(x.name||kind+' '+(x.start||x.date||''))+(x.fileData?' <button class="btn light small" onclick="downloadDataUrl(\''+x.fileData+'\',\''+esc(x.fileName||x.name||'documento')+'\')">Scarica</button>':'')+(kind==='Contratto'?' <button class="btn light small" onclick="downloadContractPdf(\''+x.id+'\')">Scarica PDF</button>':'')+'</div>').join(''):'<span class="note">—</span>';return '<tr><td><b>'+esc(e.surname+' '+e.name)+'</b></td><td>'+list(docs,'Documento')+'</td><td>'+list(contracts,'Contratto')+'</td><td>'+list(pays,'Busta paga')+'</td></tr>'}).join('')+'</tbody></table>'}
 function downloadContractPdf(id){const c=db.contracts.find(x=>x.id===id);if(!c)return;const e=db.employees.find(x=>x.id===c.employee);makePdf('Riepilogo contratto',[['Dipendente',e?e.name+' '+e.surname:''],['Tipologia',c.type],['Durata',c.durationType],['Inquadramento',c.level],['Inizio',c.start],['Fine',c.end],['RAL',c.ral],['Ore settimanali',c.hours],['Stato',c.status]],'Contratto.pdf')}
 function generatePayrollPdf(){const id=document.getElementById('pEmployee').value;if(!id){alert('Seleziona il dipendente prima di generare la busta paga.');return}const e=db.employees.find(x=>x.id===id);const val=x=>document.getElementById(x).textContent;const lines=[['Dipendente',e.name+' '+e.surname],['Codice fiscale',e.tax],['Periodo',new Date().toLocaleDateString('it-IT',{month:'long',year:'numeric'})],['Lordo mensile',pGross.value+' €'],['Mensilità',pMonths.value],['Netto mensile stimato',val('pNetMonthly')],['Netto annuo stimato',val('pNetAnnual')],['Costo aziendale mensile',val('pCostMonthly')],['Costo aziendale annuo',val('pCostAnnual')],['Contributi dipendente',val('pEmployeeContrib')],['IRPEF stimata',val('pTax')],['Addizionali',val('pLocal')],['Contributi azienda',val('pEmployerContrib')],['INAIL',val('pInail')],['TFR',val('pTfr')],['Nota','Simulazione indicativa, non cedolino ufficiale.']];const pdf=makePdf('Simulazione busta paga',lines,'Busta_paga_'+e.surname+'.pdf');if(!pdf)return;db.documents.push({id:crypto.randomUUID(),employee:id,type:'Busta paga',date:new Date().toISOString().slice(0,10),name:'Busta paga simulata - '+new Date().toLocaleDateString('it-IT',{month:'long',year:'numeric'}),notes:'Simulazione indicativa, non cedolino ufficiale.',fileData:pdf.output('datauristring'),fileName:'Busta_paga_'+e.surname+'.pdf'});save();alert('PDF archiviato nella scheda documentale di '+e.name+' '+e.surname+'.')}
+
+// ===== Reparti, ruoli, provvigioni, simulatore Rete Vendita =====
+const ROLE_ORDER=['Presidente (PRES)','Direttore Generale (DG)','Direttore Vendite (DV)','Direttore Commerciale CAF (DC CAF)','Direttore Extra Utility','Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Sviluppo Rete (DS Rete)','Regional Manager','Local Manager','Dipendente CAF','Family Advisor'];
+const DEFAULT_COMMISSIONS={
+ 'Presidente (PRES)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
+ 'Direttore Generale (DG)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:5,cardGold:5,cardPlatinum:5,cardBusiness:5},
+ 'Direttore Vendite (DV)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
+ 'Direttore Commerciale CAF (DC CAF)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:7,cardGold:7,cardPlatinum:7,cardBusiness:7},
+ 'Direttore Extra Utility':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
+ 'Direttore Commerciale Utility (DC Utility)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
+ 'Direttore Sviluppo CAF (DS CAF)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:4,cardGold:4,cardPlatinum:4,cardBusiness:4},
+ 'Direttore Sviluppo Rete (DS Rete)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
+ 'Regional Manager':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
+ 'Local Manager':{fisso:700,soglia:101,fissoSopra:900,utility:2.5,utilitySopra:2.5,eu:10,cardSilver:5,cardGold:6,cardPlatinum:7,cardBusiness:8},
+ 'Dipendente CAF':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:10,cardGold:15,cardPlatinum:20,cardBusiness:25},
+ 'Family Advisor':{fisso:700,soglia:51,fissoSopra:900,utility:6,utilitySopra:9,eu:50,cardSilver:10,cardGold:15,cardPlatinum:20,cardBusiness:25}
+};
+db.commissions=db.commissions||{};
+ROLE_ORDER.forEach(r=>{db.commissions[r]=Object.assign({},DEFAULT_COMMISSIONS[r],db.commissions[r]||{})});
+db.reteSimulations=db.reteSimulations||[];
+let payrollDept='Rete Vendita';
+function deptOf(e){
+ if(!e)return payrollDept;
+ if(e.area==='Dipendente Ufficio'||e.area==='Dipendente CAF'||e.area==='Rete Vendita')return e.area;
+ if(e.role==='Dipendente CAF')return 'Dipendente CAF';
+ if(ROLE_ORDER.includes(e.role)||e.area==='Rete')return 'Rete Vendita';
+ return 'Dipendente Ufficio';
+}
+function setPayrollDept(d){
+ payrollDept=d;
+ document.getElementById('deptBtnUfficio').className='btn '+(d==='Dipendente Ufficio'?'orange':'light');
+ document.getElementById('deptBtnCaf').className='btn '+(d==='Dipendente CAF'?'orange':'light');
+ document.getElementById('deptBtnRete').className='btn '+(d==='Rete Vendita'?'orange':'light');
+ document.getElementById('retePanel').style.display=d==='Rete Vendita'?'':'none';
+ document.getElementById('hoursPanel').style.display=d==='Rete Vendita'?'none':'';
+ document.getElementById('deptNote').textContent=d==='Rete Vendita'
+  ?'Rete Vendita: scegli il nome, il ruolo si imposta da solo. Inserisci contratti, Extra Utility e Card: fisso e bonus obiettivo si aggiungono in automatico.'
+  :d+': scegli il nome, registra le ore nel calendario qui sotto e usa i parametri busta paga sotto per la stima.';
+ refreshDeptEmployees();loadDeptEmployee();
+}
+function refreshDeptEmployees(){
+ const sel=document.getElementById('deptEmployee');if(!sel)return;const cur=sel.value;
+ const list=db.employees.filter(e=>deptOf(e)===payrollDept);
+ sel.innerHTML='<option value="">Seleziona nome</option>'+list.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+' · '+esc(e.role||'')+'</option>').join('');
+ if(list.some(e=>e.id===cur))sel.value=cur;
+}
+function loadDeptEmployee(){
+ const e=db.employees.find(x=>x.id===document.getElementById('deptEmployee').value);
+ document.getElementById('deptRole').value=e?(e.role||''):'';
+ document.getElementById('localPersonalFields').style.display=(e&&e.role==='Local Manager')?'':'none';
+ if(e){const p=document.getElementById('pEmployee');if(p){p.value=e.id;loadPayrollEmployee();}}
+ calcRete();renderDeptHours();
+}
+function syncGettoni(){document.getElementById('rGettoni').value=document.getElementById('rCtr').value}
+//CALC_START
+function computeRete(role,inp,comm){
+ const c=comm[role]||{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0};
+ const ctr=+inp.ctr||0,gettoni=+inp.gettoni||0,eu=+inp.eu||0;
+ const cards={Silver:+inp.cardSilver||0,Gold:+inp.cardGold||0,Platinum:+inp.cardPlatinum||0,Business:+inp.cardBusiness||0};
+ const cardTot=cards.Silver+cards.Gold+cards.Platinum+cards.Business;
+ const rows=[];let total=0;const add=(label,amount)=>{rows.push([label,Math.round(amount*100)/100]);total+=amount};
+ // Fisso
+ let fisso=c.fisso||0;
+ if(role==='Local Manager'){fisso=ctr>=251?1200:ctr>=201?1000:ctr>=101?900:700;}
+ else if(c.soglia&&ctr>=c.soglia)fisso=c.fissoSopra;
+ add('Fisso'+(role==='Family Advisor'?(ctr>=51?' (51+ contratti)':' (sotto 51 contratti)'):'') ,fisso);
+ // Utility
+ const uRate=(c.soglia&&ctr>=c.soglia)?c.utilitySopra:c.utility;
+ add('Utility — '+gettoni+' gettoni × € '+uRate,gettoni*uRate);
+ // Extra Utility
+ let euRate=c.eu||0,euAmount=eu*euRate;
+ if(role==='Family Advisor'){euAmount=eu>=3?eu*50:0;euRate=eu>=3?50:0;}
+ if(role==='Local Manager'){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euAmount=eu*euRate;}
+ add('Extra Utility — '+eu+' prodotti × € '+euRate,euAmount);
+ // Card
+ const cardAmount=cards.Silver*c.cardSilver+cards.Gold*c.cardGold+cards.Platinum*c.cardPlatinum+cards.Business*c.cardBusiness;
+ add('Card — '+cardTot+' card (Silver '+cards.Silver+' · Gold '+cards.Gold+' · Platinum '+cards.Platinum+' · Business '+cards.Business+')',cardAmount);
+ // Bonus obiettivi
+ if(role==='Family Advisor'){
+  if(eu>=5)add('Bonus EU — 5 EU vendute',200);else if(eu>=3)add('Bonus EU — 3 EU vendute',100);
+  if(cardTot>=30)add('Bonus Card — 30 Card',300);else if(cardTot>=15)add('Bonus Card — 15 Card',100);
+  if(ctr>=101&&eu>=5&&cardTot>=15)add('Bonus obiettivo CTR+EU+Card',300);
+  else if(ctr>=51&&eu>=3)add('Bonus obiettivo CTR+EU',200);
+  if(ctr>=101)add('Bonus CTR 101+',200);
+ }
+ if(role==='Local Manager'){
+  const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
+  add('Personale — Utility '+pg+' gettoni × € 9',pg*9);
+  add('Personale — Extra Utility '+pe+' × € 50',pe*50);
+  add('Personale — Card '+pc+' × € 10',pc*10);
+  if(pg>=45&&pe>=5&&pc>=15)add('Bonus budget personale',300);
+  if(pc>=15)add('Bonus Card personale — 15 Card',100);
+  if(pe>=3)add('Bonus EU personale — 3 EU vendute',100);
+  if(ctr>=201&&eu>=10&&cardTot>=50)add('Bonus obiettivo Local',300);
+  else if(ctr>=101&&eu>=6&&cardTot>=30)add('Bonus Local',300);
+  if(cardTot>=100)add('Bonus Card Local — 100 Card',500);else if(cardTot>=50)add('Bonus Card Local — 50 Card',200);
+  if(eu>=25)add('Bonus EU Local — 25 prodotti',600);else if(eu>=15)add('Bonus EU Local — 15 prodotti',300);else if(eu>=8)add('Bonus EU Local — 8 prodotti',150);
+ }
+ if(role==='Regional Manager'){if(cardTot>=500)add('Bonus Card — 500 Card',1000);else if(cardTot>=300)add('Bonus Card — 300 Card',500);}
+ return {rows,total:Math.round(total*100)/100,cardTot};
+}
+//CALC_END
+function reteInputs(){const v=id=>Number(document.getElementById(id).value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard')}}
+function calcRete(){
+ const role=document.getElementById('deptRole').value;
+ const tb=document.getElementById('reteBreakdown');if(!tb)return;
+ if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';return}
+ const r=computeRete(role,reteInputs(),db.commissions);
+ tb.innerHTML=r.rows.map(([l,a])=>'<tr><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
+  +'<tr><th style="font-size:15px">TOTALE '+esc(role)+'</th><td style="text-align:right;font-size:17px"><b>'+money(r.total)+'</b></td></tr>';
+ document.getElementById('reteTotalPill').textContent='Totale '+money(r.total);
+}
+function saveReteSimulation(){
+ const e=db.employees.find(x=>x.id===document.getElementById('deptEmployee').value);
+ if(!e){alert('Seleziona prima il nome.');return}
+ const month=document.getElementById('deptMonth').value||new Date().toISOString().slice(0,7);
+ const r=computeRete(e.role,reteInputs(),db.commissions);
+ db.reteSimulations.push({id:crypto.randomUUID(),employee:e.id,name:e.name+' '+e.surname,role:e.role,month,inputs:reteInputs(),total:r.total,rows:r.rows,created:new Date().toISOString()});
+ localStorage.setItem(KEY,JSON.stringify(db));renderReteSaved();
+}
+function renderReteSaved(){
+ const el=document.getElementById('reteSaved');if(!el)return;
+ const last=db.reteSimulations.slice(-5).reverse();
+ el.innerHTML=last.length?'<b>Simulazioni salvate:</b><br>'+last.map(x=>esc(x.month)+' · '+esc(x.name)+' ('+esc(x.role)+') · <b>'+money(x.total)+'</b>').join('<br>'):'';
+}
+function renderCommissions(){
+ const el=document.getElementById('commissionTable');if(!el)return;
+ const fields=[['fisso','Fisso €'],['soglia','Soglia CTR'],['fissoSopra','Fisso sopra soglia €'],['utility','Utility €/gettone'],['utilitySopra','Utility sopra soglia €'],['eu','Extra Utility €'],['cardSilver','Card Silver €'],['cardGold','Card Gold €'],['cardPlatinum','Card Platinum €'],['cardBusiness','Card Business €']];
+ el.innerHTML='<table><thead><tr><th>Ruolo</th>'+fields.map(f=>'<th>'+f[1]+'</th>').join('')+'</tr></thead><tbody>'
+  +ROLE_ORDER.map(r=>'<tr><td><b>'+esc(r)+'</b></td>'+fields.map(f=>'<td><input style="min-width:76px;padding:7px" type="number" step="0.5" min="0" data-comm-role="'+esc(r)+'" data-comm-field="'+f[0]+'" value="'+(db.commissions[r][f[0]]??0)+'"></td>').join('')+'</tr>').join('')
+  +'</tbody></table>';
+}
+function saveCommissions(){
+ document.querySelectorAll('[data-comm-role]').forEach(inp=>{
+  const r=inp.dataset.commRole,f=inp.dataset.commField;
+  db.commissions[r]=db.commissions[r]||{};db.commissions[r][f]=Number(inp.value)||0;
+ });
+ localStorage.setItem(KEY,JSON.stringify(db));
+ document.getElementById('commissionStatus').textContent='Provvigioni salvate per tutti i ruoli.';
+ calcRete();
+}
+function renderDeptHours(){
+ const el=document.getElementById('deptHoursList');if(!el)return;
+ const id=document.getElementById('deptEmployee').value;
+ const month=document.getElementById('deptMonth').value||new Date().toISOString().slice(0,7);
+ const rows=db.attendance.filter(x=>x.employee===id&&(x.date||'').startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+ const tot=rows.reduce((a,x)=>a+(Number(x.hours)||0),0);
+ document.getElementById('hoursTotalPill').textContent=tot.toLocaleString('it-IT')+' h nel mese';
+ el.innerHTML=!id?'Seleziona il nome per vedere le ore.':rows.length?rows.map(x=>esc(x.date)+' · '+esc(x.hours)+' h').join('<br>'):'Nessuna ora registrata nel mese.';
+}
+// Anagrafiche consulenti/manager note: aggiunte una volta sola, mai sovrascritte né cancellate.
+const SEED_PEOPLE=[
+ ['Enzo','','Presidente (PRES)','',''],
+ ['Mirko','Chiaravalloti','Direttore Generale (DG)','','m.chiaravalloti@ailcaf.ai'],
+ ['Stefano','','Direttore Vendite (DV)','','direttorevenditesg@gmail.com'],
+ ['Damiano','Pichezzi','Direttore Commerciale CAF (DC CAF)','Roma Tiburtina','d.pichezzi@ailcaf.ai'],
+ ['Carmen','Pizza','Direttore Sviluppo CAF (DS CAF)','','c.pizza@ailcaf.ai'],
+ ['Samuele','Galasso','Local Manager','Cinisello',''],
+ ['Ilenia','Benatti','Local Manager','Curno',''],
+ ['Damiano','Danieli','Local Manager','Palestrina',''],
+ ['Andreas','Patrascu','Local Manager','Narni',''],
+ ['Letizia','Terzoli','Local Manager','Viterbo',''],
+ ['Simone','Baia','Local Manager','Roma2 Morena',''],
+ ['Alessandro','Galloni','Regional Manager','Roma Tiburtina',''],
+ ['Mirko','Mazzoni','Local Manager','Roma Tiburtina',''],
+ ['Cloe','Caporello','Local Manager','',''],
+ ['Davide','Iannotta','Local Manager','Brindisi',''],
+ ['Angee','Novoa','Local Manager','Bari',''],
+ ['Pasquale','Cucinelli','Local Manager','Pulsano',''],
+ ['Patrizia','Bertone','Local Manager','Grottaglie',''],
+ ['Giuseppe','Ciampi','Local Manager','Lecce',''],
+ ['Salvatore','Esposito','Local Manager','Giugliano',''],
+ ['Francesco','Calabro','Local Manager','Corigliano',''],
+ ['Oscar','Iordache','Family Advisor','Curno','Responsabile: Ilenia Benatti'],
+ ['Sabrina','Nejmi','Family Advisor','Curno','Responsabile: Ilenia Benatti'],
+ ['Angela','Muscio','Family Advisor','Curno','Responsabile: Ilenia Benatti'],
+ ['Claudio','Cappelli','Family Advisor','Viterbo','Responsabile: Letizia Terzoli'],
+ ['Marco','Rinaldi','Family Advisor','Roma Tiburtina','Responsabile: Alessandro Galloni'],
+ ['Gaetano','Ricci','Family Advisor','Roma Tiburtina','Responsabile: Alessandro Galloni'],
+ ['Carola','Ortenzi','Family Advisor','Roma Tiburtina','Responsabile: Alessandro Galloni'],
+ ['Elisa','Gandolfo','Family Advisor','Palestrina','Responsabile: Damiano Danieli'],
+ ['Michael','Corrente','Family Advisor','Palestrina','Responsabile: Damiano Danieli'],
+ ['Cristian','Baia','Family Advisor','Roma2 Morena','Responsabile: Simone Baia'],
+ ['Matteo','Ferrara','Family Advisor','Lecce','Responsabile: Giuseppe Ciampi'],
+ ['Graziana','Linoci','Family Advisor','Pulsano','Responsabile: Pasquale Cucinelli'],
+ ['Angelo','Palumbo','Family Advisor','Pulsano','Responsabile: Graziana Linoci'],
+ ['Gaia','Loforese','Family Advisor','Pulsano','Responsabile: Graziana Linoci'],
+ ['Anna','Ferraro','Family Advisor','Giugliano','Responsabile: Salvatore Esposito']
+];
+function seedUuid(str){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+str.charCodeAt(i),0x85ebca6b)>>>0}const x=(n,l)=>n.toString(16).padStart(l,'0').slice(-l);return x(h1,8)+'-'+x(h2,4)+'-4'+x(h1^h2,3)+'-a'+x(h2^0x9e37,3)+'-'+x(h1,8)+x(h2,4)}
+function ensureSeedEmployees(){
+ if(localStorage.getItem('ailcaf_hr_seed_v1'))return 0;
+ let added=0;
+ SEED_PEOPLE.forEach(([name,surname,role,office,extra])=>{
+  const exists=db.employees.some(e=>(e.name||'').toLowerCase()===name.toLowerCase()&&(e.surname||'').toLowerCase()===surname.toLowerCase());
+  if(exists)return;
+  const email=extra.includes('@')?extra:'';
+  db.employees.push({id:seedUuid(name+'|'+surname+'|'+role),name,surname,tax:'',email,phone:'',address:'',civic:'',cap:'',city:'',province:'',office,area:'Rete Vendita',role,access:'Dipendente',start:'',contractType:'',durationType:'Indeterminato',months:null,end:'',level:'',ral:'',hours:'',status:'Attivo',notes:email?'':extra});
+  added++;
+ });
+ localStorage.setItem('ailcaf_hr_seed_v1','1');
+ localStorage.setItem(KEY,JSON.stringify(db));
+ return added;
+}
+
 
 function renderHoursDashboard(){
  const now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
@@ -369,7 +614,7 @@ async function importEmployeesMassive(event){
  finally{event.target.value=''}
 }
 function renderDashboard(){kEmployees.textContent=db.employees.length;kContracts.textContent=db.contracts.filter(x=>x.status==='Attivo').length;kPending.textContent=db.leaves.filter(x=>x.status==='In attesa').length;kDocs.textContent=db.documents.length;recentLeave.innerHTML=db.leaves.length?'<table><tbody>'+db.leaves.slice(-5).reverse().map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>';recentEmployees.innerHTML=db.employees.length?'<table><tbody>'+db.employees.slice(-5).reverse().map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b></td><td>'+esc(e.area||'Rete')+' · '+esc(e.role)+'</td><td>'+esc(e.office)+'</td><td>'+status(e.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente registrato.</div>'}
-function renderAll(){renderHoursDashboard();renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments();renderCalendar();refreshPayrollRoles();refreshExportRoles();let ps=document.getElementById("personalEmployee");if(ps){let pv=ps.value;ps.innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+" "+e.name)+'</option>').join("");ps.value=pv}let sel=document.getElementById('pEmployee');if(sel){let val=sel.value;sel.innerHTML='<option value="">Inserimento manuale</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('');sel.value=val}}
+function renderAll(){renderHoursDashboard();refreshDeptEmployees();renderCommissions();renderReteSaved();renderDashboard();renderEmployees();renderContracts();renderLeaves();renderDocuments();renderCalendar();refreshPayrollRoles();refreshExportRoles();let ps=document.getElementById("personalEmployee");if(ps){let pv=ps.value;ps.innerHTML='<option value="">Seleziona dipendente</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+" "+e.name)+'</option>').join("");ps.value=pv}let sel=document.getElementById('pEmployee');if(sel){let val=sel.value;sel.innerHTML='<option value="">Inserimento manuale</option>'+db.employees.map(e=>'<option value="'+e.id+'">'+esc(e.surname+' '+e.name)+'</option>').join('');sel.value=val}}
 
 let calendarCursor=new Date();calendarCursor.setDate(1);
 function changeMonth(n){calendarCursor.setMonth(calendarCursor.getMonth()+n);renderCalendar()}
@@ -379,7 +624,7 @@ function renderCalendar(){
  const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),today=dateKey(new Date());
  document.getElementById('calendarMonthLabel').textContent=first.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
  let html=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'].map(x=>'<div class="calendar-day-head">'+x+'</div>').join('');
- for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=dateKey(d);let ev=db.leaves.filter(l=>l.from<=key&&l.to>=key);html+='<div class="calendar-day '+(d.getMonth()!==m?'muted ':'')+(key===today?'today':'')+'"><b>'+d.getDate()+'</b>'+ev.map(l=>'<span class="calendar-event '+(l.status==='Approvata'?'approved':l.status==='Rifiutata'?'rejected':'')+'" title="'+esc(empName(l.employee)+' · '+l.type+' · '+l.status)+'">'+esc(empName(l.employee).split(' ')[0]+' · '+l.type)+'</span>').join('')+'</div>'}
+ for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=dateKey(d);let ev=db.leaves.filter(l=>l.from<=key&&l.to>=key);let hrs=db.attendance.filter(x=>x.date===key);html+='<div class="calendar-day '+(d.getMonth()!==m?'muted ':'')+(key===today?'today':'')+'"><b>'+d.getDate()+'</b>'+ev.map(l=>'<span class="calendar-event '+(l.status==='Approvata'?'approved':l.status==='Rifiutata'?'rejected':'')+'" title="'+esc(empName(l.employee)+' · '+l.type+' · '+l.status)+'">'+esc(empName(l.employee).split(' ')[0]+' · '+l.type)+'</span>').join('')+hrs.map(x=>'<span class="calendar-event approved" title="'+esc(empName(x.employee)+' · '+x.hours+' ore lavorate')+'">'+esc(empName(x.employee).split(' ')[0]+' · '+x.hours+'h')+'</span>').join('')+'</div>'}
  document.getElementById('calendarGrid').innerHTML=html;
  let filter=document.getElementById('calendarFilter')?.value||'',period=db.leaves.filter(l=>l.from<=dateKey(new Date(y,m+1,0))&&l.to>=dateKey(first)&&( !filter||l.status===filter));
  document.getElementById('calendarList').innerHTML=period.length?'<table><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Stato</th></tr></thead><tbody>'+period.map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta nel mese selezionato.</div>';
@@ -396,7 +641,12 @@ function openPersonalRequest(){
  document.getElementById('lStatus').value='In attesa';openModal('leaveModal');
 }
 
-aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
+aDate.value=new Date().toISOString().slice(0,10);
+document.getElementById('deptMonth').value=new Date().toISOString().slice(0,7);
+document.getElementById('deptMonth').addEventListener('change',renderDeptHours);
+document.getElementById('dhDate').value=new Date().toISOString().slice(0,10);
+document.getElementById('deptHoursForm').onsubmit=e=>{e.preventDefault();const id=document.getElementById('deptEmployee').value;if(!id){alert('Seleziona prima il nome.');return}db.attendance.push({id:crypto.randomUUID(),employee:id,date:document.getElementById('dhDate').value,hours:Number(document.getElementById('dhHours').value)});localStorage.setItem(KEY,JSON.stringify(db));renderAll();renderDeptHours();};
+renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js'"></script>
@@ -482,6 +732,7 @@ aDate.value=new Date().toISOString().slice(0,10);renderAll();calculatePayroll();
    renderAll();
   }
   window.ailcafSupabaseReady=true;
+  if(!isEmployee){try{const added=ensureSeedEmployees();if(added){renderAll();await window.ailcafPersistEmployees();}}catch(e){console.error('Seed anagrafiche:',e)}}
   if(isSuperAdmin){
    let pending=document.getElementById("pendingRegistrationPanel");
    if(!pending){
@@ -563,7 +814,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "rete-vendita-3-reparti"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
