@@ -781,11 +781,13 @@ const SEED_PEOPLE=[
  ['Graziana','Linoci','Family Advisor','Pulsano','','','Responsabile: Pasquale Cucinelli'],
  ['Angelo','Palumbo','Family Advisor','Pulsano','','','Responsabile: Graziana Linoci'],
  ['Gaia','Loforese','Family Advisor','Pulsano','','','Responsabile: Graziana Linoci'],
- ['Anna','Ferraro','Family Advisor','Giugliano','','','Responsabile: Salvatore Esposito']
+ ['Anna','Ferraro','Family Advisor','Giugliano','','','Responsabile: Salvatore Esposito'],
+ ['Local Manager','Test','Local Manager','Roma Tiburtina','','','Anagrafica test'],
+ ['Family Advisor','Test','Family Advisor','Roma Tiburtina','','','Anagrafica test - Responsabile: Local Manager Test']
 ];
 function seedUuid(str){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+str.charCodeAt(i),0x85ebca6b)>>>0}const x=(n,l)=>n.toString(16).padStart(l,'0').slice(-l);return x(h1,8)+'-'+x(h2,4)+'-4'+x(h1^h2,3)+'-a'+x(h2^0x9e37,3)+'-'+x(h1,8)+x(h2,4)}
 function ensureSeedEmployees(){
- if(localStorage.getItem('ailcaf_hr_seed_v5'))return 0;
+ if(localStorage.getItem('ailcaf_hr_seed_v6'))return 0;
  let changed=0;
  const aliases={'Enzo|':'Enzo|Campagnuolo','Stefano|':'Stefano|Girini','Carmen|Pizza':'Carmela|Pizza','Direttore Extra Utility':'Direttore Commerciale Extra Utility (DC Extra Utility)'};
  db.employees.forEach(e=>{const k=(e.name||'')+'|'+(e.surname||'');if(aliases[k]){const [n,sn]=aliases[k].split('|');e.name=n;e.surname=sn;changed++}if(aliases[e.role]){e.role=aliases[e.role];changed++}if(OFFICE_ALIASES[e.office]){e.office=OFFICE_ALIASES[e.office];changed++}});
@@ -818,6 +820,7 @@ function ensureSeedEmployees(){
   if(!e.officePhone&&o.phone){e.officePhone=o.phone;changed++}
   if(!e.officeEmail&&o.email){e.officeEmail=o.email;changed++}
   if(!e.officeAddress&&o.address){e.officeAddress=o.address;changed++}});
+ localStorage.setItem('ailcaf_hr_seed_v6','1');
  localStorage.setItem('ailcaf_hr_seed_v5','1');
  localStorage.setItem('ailcaf_hr_seed_v4','1');
  localStorage.setItem('ailcaf_hr_seed_v3','1');
@@ -1395,7 +1398,7 @@ def _parse_account(notes):
         return s[:i].strip(), {}
 
 
-_SEED_PEOPLE = [['Enzo', 'Campagnuolo', 'Presidente (PRES)', 'Direzione / Rete nazionale', '', '', ''], ['Mirko', 'Chiaravalloti', 'Direttore Generale (DG)', 'Direzione / Rete nazionale', 'm.chiaravalloti@ailcaf.ai', '3349708042', ''], ['Stefano', 'Girini', 'Direttore Vendite (DV)', 'Direzione / Rete nazionale', 'direttorevenditesg@gmail.com', '', ''], ['Damiano', 'Pichezzi', 'Direttore Commerciale CAF (DC CAF)', 'Roma Tiburtina', 'd.pichezzi@ailcaf.ai', '3349208042', ''], ['Nicolò', 'Lamberti', 'Direttore Commerciale Extra Utility (DC Extra Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Emanuele', 'Colaiacomo', 'Direttore Sviluppo Extra Utility (DS Extra Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Roberto', 'Partoini', 'Direttore Commerciale Utility (DC Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Carmela', 'Pizza', 'Direttore Sviluppo CAF (DS CAF)', 'Direzione / Rete nazionale', 'c.pizza@ailcaf.ai', '', ''], ['Matteo', 'Cinti', 'Direttore Sviluppo Rete (DS Rete)', 'Direzione / Rete nazionale', '', '', ''], ['Francesca', 'Innocenti', 'Direttrice CAF', 'Direzione / Rete nazionale', 'nicolsrls@libero.it', '', 'Dashboard completa e simulazione busta paga di tutti', 'Admin', 'Dipendente CAF'], ['Samuele', 'Galasso', 'Local Manager', 'Cinisello / Milano1', '', '', ''], ['Ilenia', 'Benatti', 'Local Manager', 'Curno / Bergamo', '', '', ''], ['Damiano', 'Danieli', 'Local Manager', 'Palestrina', '', '', ''], ['Andreas', 'Patrascu', 'Local Manager', 'Narni', '', '', ''], ['Letizia', 'Terzoli', 'Local Manager', 'Viterbo', '', '', ''], ['Simone', 'Baia', 'Local Manager', 'Roma2 Morena', '', '', ''], ['Alessandro', 'Galloni', 'Local Manager', 'Roma Tiburtina', '', '', ''], ['Mirko', 'Mazzoni', 'Local Manager', 'Roma Tiburtina', '', '', ''], ['Cloe', 'Caporello', 'Local Manager', '', '', '', 'Ufficio da assegnare'], ['Davide', 'Iannotta', 'Local Manager', 'Brindisi', '', '', ''], ['Angee', 'Novoa', 'Local Manager', 'Bari', '', '', ''], ['Pasquale', 'Cucinelli', 'Local Manager', 'Pulsano', '', '', ''], ['Patrizia', 'Bertone', 'Local Manager', 'Grottaglie', '', '', ''], ['Giuseppe', 'Ciampi', 'Local Manager', 'Lecce', '', '', ''], ['Salvatore', 'Esposito', 'Local Manager', 'Giugliano', '', '', ''], ['Francesco', 'Calabro', 'Local Manager', 'Corigliano', '', '', ''], ['Oscar', 'Iordache', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Sabrina', 'Nejmi', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Angela', 'Muscio', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Claudio', 'Cappelli', 'Family Advisor', 'Viterbo', '', '', 'Responsabile: Letizia Terzoli'], ['Marco', 'Rinaldi', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Gaetano', 'Ricci', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Carola', 'Ortenzi', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Elisa', 'Gandolfo', 'Family Advisor', 'Palestrina', '', '', 'Responsabile: Damiano Danieli'], ['Michael', 'Corrente', 'Family Advisor', 'Palestrina', '', '', 'Responsabile: Damiano Danieli'], ['Cristian', 'Baia', 'Family Advisor', 'Roma2 Morena', '', '', 'Responsabile: Simone Baia'], ['Matteo', 'Ferrara', 'Family Advisor', 'Lecce', '', '', 'Responsabile: Giuseppe Ciampi'], ['Graziana', 'Linoci', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Pasquale Cucinelli'], ['Angelo', 'Palumbo', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Graziana Linoci'], ['Gaia', 'Loforese', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Graziana Linoci'], ['Anna', 'Ferraro', 'Family Advisor', 'Giugliano', '', '', 'Responsabile: Salvatore Esposito']]
+_SEED_PEOPLE = [['Enzo', 'Campagnuolo', 'Presidente (PRES)', 'Direzione / Rete nazionale', '', '', ''], ['Mirko', 'Chiaravalloti', 'Direttore Generale (DG)', 'Direzione / Rete nazionale', 'm.chiaravalloti@ailcaf.ai', '3349708042', ''], ['Stefano', 'Girini', 'Direttore Vendite (DV)', 'Direzione / Rete nazionale', 'direttorevenditesg@gmail.com', '', ''], ['Damiano', 'Pichezzi', 'Direttore Commerciale CAF (DC CAF)', 'Roma Tiburtina', 'd.pichezzi@ailcaf.ai', '3349208042', ''], ['Nicolò', 'Lamberti', 'Direttore Commerciale Extra Utility (DC Extra Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Emanuele', 'Colaiacomo', 'Direttore Sviluppo Extra Utility (DS Extra Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Roberto', 'Partoini', 'Direttore Commerciale Utility (DC Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Carmela', 'Pizza', 'Direttore Sviluppo CAF (DS CAF)', 'Direzione / Rete nazionale', 'c.pizza@ailcaf.ai', '', ''], ['Matteo', 'Cinti', 'Direttore Sviluppo Rete (DS Rete)', 'Direzione / Rete nazionale', '', '', ''], ['Francesca', 'Innocenti', 'Direttrice CAF', 'Direzione / Rete nazionale', 'nicolsrls@libero.it', '', 'Dashboard completa e simulazione busta paga di tutti', 'Admin', 'Dipendente CAF'], ['Samuele', 'Galasso', 'Local Manager', 'Cinisello / Milano1', '', '', ''], ['Ilenia', 'Benatti', 'Local Manager', 'Curno / Bergamo', '', '', ''], ['Damiano', 'Danieli', 'Local Manager', 'Palestrina', '', '', ''], ['Andreas', 'Patrascu', 'Local Manager', 'Narni', '', '', ''], ['Letizia', 'Terzoli', 'Local Manager', 'Viterbo', '', '', ''], ['Simone', 'Baia', 'Local Manager', 'Roma2 Morena', '', '', ''], ['Alessandro', 'Galloni', 'Local Manager', 'Roma Tiburtina', '', '', ''], ['Mirko', 'Mazzoni', 'Local Manager', 'Roma Tiburtina', '', '', ''], ['Cloe', 'Caporello', 'Local Manager', '', '', '', 'Ufficio da assegnare'], ['Davide', 'Iannotta', 'Local Manager', 'Brindisi', '', '', ''], ['Angee', 'Novoa', 'Local Manager', 'Bari', '', '', ''], ['Pasquale', 'Cucinelli', 'Local Manager', 'Pulsano', '', '', ''], ['Patrizia', 'Bertone', 'Local Manager', 'Grottaglie', '', '', ''], ['Giuseppe', 'Ciampi', 'Local Manager', 'Lecce', '', '', ''], ['Salvatore', 'Esposito', 'Local Manager', 'Giugliano', '', '', ''], ['Francesco', 'Calabro', 'Local Manager', 'Corigliano', '', '', ''], ['Oscar', 'Iordache', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Sabrina', 'Nejmi', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Angela', 'Muscio', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Claudio', 'Cappelli', 'Family Advisor', 'Viterbo', '', '', 'Responsabile: Letizia Terzoli'], ['Marco', 'Rinaldi', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Gaetano', 'Ricci', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Carola', 'Ortenzi', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Elisa', 'Gandolfo', 'Family Advisor', 'Palestrina', '', '', 'Responsabile: Damiano Danieli'], ['Michael', 'Corrente', 'Family Advisor', 'Palestrina', '', '', 'Responsabile: Damiano Danieli'], ['Cristian', 'Baia', 'Family Advisor', 'Roma2 Morena', '', '', 'Responsabile: Simone Baia'], ['Matteo', 'Ferrara', 'Family Advisor', 'Lecce', '', '', 'Responsabile: Giuseppe Ciampi'], ['Graziana', 'Linoci', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Pasquale Cucinelli'], ['Angelo', 'Palumbo', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Graziana Linoci'], ['Gaia', 'Loforese', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Graziana Linoci'], ['Anna', 'Ferraro', 'Family Advisor', 'Giugliano', '', '', 'Responsabile: Salvatore Esposito'], ['Local Manager', 'Test', 'Local Manager', 'Roma Tiburtina', '', '', 'Anagrafica test'], ['Family Advisor', 'Test', 'Family Advisor', 'Roma Tiburtina', '', '', 'Anagrafica test - Responsabile: Local Manager Test']]
 
 def _find_personal(username, password):
     # Account test Francesca richiesto da Damiano: funziona anche prima che
@@ -1414,6 +1417,24 @@ def _find_personal(username, password):
                 "employment_status": "attivo",
             }, {"username": username, "salt": salt, "hash": digest,
                 "fullAccess": True, "scope": "full", "production": {}, "objectives": {}})
+    _TEST_ACCOUNTS = {
+        "local.manager.test": ("92955d2a610a9ff1", "1cf8739de13b9aa16ffc17ce16dd101b30987077e5ac5f2db95bdbfe637b9acf", "local-manager-test", "Local Manager", "Test", "Local Manager"),
+        "family.advisor.test": ("7c1069134d602741", "d9c381dc7530c7f394852eb931dbc3ab735fdd569573f2c1cf0729b98d9c21ff", "family-advisor-test", "Family Advisor", "Test", "Family Advisor"),
+    }
+    if username in _TEST_ACCOUNTS:
+        salt, expected, tid, first, last, role = _TEST_ACCOUNTS[username]
+        digest = hashlib.sha256((salt + ":" + password).encode()).hexdigest()
+        if digest == expected:
+            return ({
+                "id": tid,
+                "first_name": first, "last_name": last,
+                "email": "", "phone": "",
+                "site": "Roma Tiburtina", "job_title": role,
+                "area": "rete", "access_profile": "Dipendente", "contract_type": "",
+                "ral": None, "weekly_hours": None, "notes": "Anagrafica test",
+                "employment_status": "attivo",
+            }, {"username": username, "salt": salt, "hash": digest,
+                "production": {}, "objectives": {}})
     rows = _supabase_request(
         "GET",
         "employees?select=id,first_name,last_name,email,phone,site,job_title,area,access_profile,contract_type,ral,weekly_hours,notes,employment_status&limit=1000",
@@ -1532,7 +1553,7 @@ def personal_save():
         row, account = _find_personal(username, password)
         if not row:
             return jsonify({"error": "Username o password non corrette"}), 401
-        if row.get("id") == "francesca-innocenti-test":
+        if row.get("id") in ("francesca-innocenti-test", "local-manager-test", "family-advisor-test"):
             return jsonify({"ok": True})
         text, _ = _parse_account(row.get("notes"))
         account = dict(account, production=production, objectives=objectives)
@@ -1551,7 +1572,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "francesca-test-dashboard-popolata"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "test-local-family-dashboard"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
