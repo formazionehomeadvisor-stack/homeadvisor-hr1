@@ -1113,19 +1113,51 @@ function objectiveGroupsHtml(){
     +'<div class="donut-label">'+esc(it.label)+'</div>'+flag+'</div>';
   }).join('')+'</div></div>').join('')+'</div>';
 }
+function dashboardObjectivesHtml(){
+ const s=personalSession,role=s.employee.role,month=s.month;
+ const obj=personalObjectives(role,month);
+ const saved=(s.objectives||{})[month]||{};
+ const fixed=!!saved.fixed&&!s.objEditing;
+ const dis=fixed?' disabled':'';
+ const inp=k=>'<input class="obj-in" id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Vuoto — scegli tu" value="'+(obj[k]||'')+'"'+dis+'>';
+ const row=(label,k)=>'<div class="estratto-row" style="grid-template-columns:118px 1fr"><span>'+esc(label)+'</span><div>'+inp(k)+'</div></div>';
+ const box=(title,rows)=>'<div class="estratto-box"><h4>'+esc(title)+'</h4><div class="estratto-head" style="grid-template-columns:118px 1fr"><span></span><span>Obiettivo del mese</span></div>'+rows.join('')+'</div>';
+ const boxes=[];
+ if(role==='Local Manager'){
+  boxes.push(box('Personale',[row('Utility','persUtility'),row('Extra Utility','persEu'),row('Card','persCard')]));
+  boxes.push(box('Rete',[row('Utility','utility'),row('Extra Utility','eu'),row('Card','card')]));
+ }else if(role==='Family Advisor'){
+  boxes.push(box('Personale',[row('Utility','utility'),row('Extra Utility','eu'),row('Card','card')]));
+ }else if(role==='Dipendente CAF'){
+  boxes.push(box('Personale',[row('Card','card')]));
+ }else if(role==='Regional Manager'){
+  boxes.push(box('Rete',[row('Utility','utility'),row('Extra Utility','eu'),row('Card','card')]));
+ }else{
+  const rep=repartiForRole(role),rows=[];
+  if(rep.Utility)rows.push(row('Utility','utility'));
+  if(rep['Extra Utility'])rows.push(row('Extra Utility','eu'));
+  if(rep.Card)rows.push(row('Card','card'));
+  boxes.push(box('Rete',rows));
+ }
+ return '<h4 style="margin:14px 0 2px">🎯 Obiettivi del mese — personali e di squadra</h4>'
+  +'<p class="note">'+(fixed?'Obiettivi fissati per questo mese. Per cambiarli premi Modifica obiettivo.':'Campi vuoti: li scegli tu. A nuovo mese si azzerano e vanno reimpostati.')+'</p>'
+  +boxes.join('')
+  +'<div class="dash-actions"><button class="btn orange" onclick="savePersonalObjectives()">Fissa per il mese</button>'
+  +'<button class="btn light" onclick="personalSession.objEditing=true;renderPersonalDashboard(document.getElementById(\'personalDash\'))">Modifica obiettivo</button></div>';
+}
 function renderPersonalDashboard(el){
  const s=personalSession;if(!s||!el)return;
  const today=dateKey(new Date());const month=s.month||today.slice(0,7);s.month=month;
  const date=s.date||today;s.date=date;
  const head='<div class="personal-card"><h3>'+esc(s.employee.name+' '+s.employee.surname)+'</h3>'
   +'<p class="note">'+esc(s.employee.role)+(s.employee.office?' · '+esc(s.employee.office):'')+'</p>';
- if(s.view!=='entry'&&s.view!=='objectives'){
+ if(s.view!=='entry'){
   el.innerHTML=head
-   +'<div class="dash-actions"><button class="btn orange" onclick="personalSession.view=\'objectives\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">🎯 Inserisci obiettivi</button>'
-   +'<button class="btn orange" onclick="personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button></div>'
-   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value===\''+today.slice(0,7)+'\'?\''+today+'\':this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
+   +'<button class="btn orange simula-estratto" onclick="personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button>'
+   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.objEditing=false;personalSession.date=this.value===\''+today.slice(0,7)+'\'?\''+today+'\':this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
    +'<p class="note" id="pdStatus"></p>'
    +objectiveGroupsHtml()
+   +dashboardObjectivesHtml()
    +'<div id="pdSummary"></div></div>';
   renderPersonalSummary();return;
  }
@@ -1139,7 +1171,7 @@ function renderPersonalDashboard(el){
  const objIn=k=>'<input class="obj-in" id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Vuoto — scegli tu" value="'+(obj[k]||'')+'">';
  const dayIn=k=>'<input id="pd_'+k+'" type="number" min="0" step="1" placeholder="0" value="'+(entry[k]||'')+'">';
  const cardTypes='<div class="estratto-card-types">'+[['cardSilver','Silver'],['cardGold','Gold'],['cardPlatinum','Platinum'],['cardBusiness','Business']].map(([k,l])=>'<label>'+l+dayIn(k)+'</label>').join('')+'</div>';
- const isObj=s.view==='objectives';
+ const isObj=false;
  const row=(label,objCell,dayCell)=>'<div class="estratto-row" style="grid-template-columns:118px 1fr"><span>'+esc(label)+'</span><div>'+(isObj?objCell:dayCell)+'</div></div>';
  const box=(title,rows)=>'<div class="estratto-box"><h4>'+esc(title)+'</h4><div class="estratto-head" style="grid-template-columns:118px 1fr"><span></span><span>'+(isObj?'Obiettivo del mese':'Giornaliero')+'</span></div>'+rows.join('')+'</div>';
  const boxes=[];
@@ -1214,8 +1246,8 @@ async function savePersonalObjectives(){
  const month=s.month;
  s.objectives=s.objectives||{};const obj=Object.assign({},s.objectives[month]||{});
  ['utility','eu','card','persUtility','persEu','persCard'].forEach(k=>{const el=document.getElementById('pobj_'+k);if(el)obj[k]=Number(el.value)||0});
- s.objectives[month]=obj;
- let msg='✓ Obiettivi salvati. Dashboard aggiornata.';
+ obj.fixed=1;s.objectives[month]=obj;s.objEditing=false;
+ let msg='✓ Obiettivi fissati per il mese. Dashboard aggiornata.';
  try{await persistPersonal()}
  catch(err){msg='Salvati su questo telefono, sincronizzazione non riuscita: '+(err.message||err)}
  s.view='dashboard';renderPersonalDashboard(document.getElementById('personalDash'));
@@ -1684,7 +1716,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "obiettivi-vuoti-scelti-dashboard"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "estratto-alto-obiettivi-dashboard-fissa-modifica"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
