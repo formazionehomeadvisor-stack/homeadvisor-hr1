@@ -1081,7 +1081,7 @@ function personalObjectiveGroups(){
  const pers={title:'🎯 Obiettivo personale',items:[]},rete={title:'🎯 Obiettivo squadra / rete',items:[]};
  if(role==='Local Manager'){
   pers.items=[item('Utility',t.persGettoni,obj.persUtility),item('Extra Utility',t.persEu,obj.persEu),item('Card',t.persCard,obj.persCard)];
-  rete.items=[item('Utility',t.ctr,obj.utility),item('Extra Utility',t.eu,obj.eu),item('Card',cardTot,obj.card)];
+  rete.items=[item('Utility',t.ctr+t.persGettoni,obj.utility),item('Extra Utility',t.eu+t.persEu,obj.eu),item('Card',cardTot+t.persCard,obj.card)];
  }else if(role==='Family Advisor'){
   pers.items=[item('Utility',t.ctr,obj.utility),item('Extra Utility',t.eu,obj.eu),item('Card',cardTot,obj.card)];
  }else if(role==='Regional Manager'){
@@ -1164,6 +1164,7 @@ function renderPersonalDashboard(el){
   +'<div class="actions"><button class="btn light" onclick="personalSession.view=\'dashboard\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">← Dashboard</button></div>'
   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>'
   +'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
+  +objectiveGroupsHtml()
   +boxesHtml
   +'<div class="actions" style="margin-top:12px"><button class="btn orange" onclick="savePersonalDay()">Salva giornata</button></div>'
   +'<p class="note" id="pdStatus"></p>'
@@ -1667,7 +1668,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "dashboard-cerchi-simula-estratto-personale-rete"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "contatori-rete-include-personale"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
