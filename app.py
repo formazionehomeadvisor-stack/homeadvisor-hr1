@@ -405,12 +405,12 @@ const DEFAULT_COMMISSIONS={
  'Dipendente CAF':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:10,cardGold:15,cardPlatinum:20,cardBusiness:25},
  'Local Manager':{fisso:700,soglia:101,fissoSopra:900,utility:2.5,utilitySopra:5,eu:10,euObj:10,cardSilver:5,cardGold:6,cardPlatinum:7,cardBusiness:8},
  'Regional Manager':{fisso:1000,soglia:1500,fissoSopra:1500,utility:1.5,utilitySopra:3,eu:5,euObj:5,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
- 'Direttore Sviluppo Rete (DS Rete)':{fisso:2000,soglia:0,fissoSopra:2000,utility:1.5,utilitySopra:1.5,eu:0,euObj:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
+ 'Direttore Sviluppo Rete (DS Rete)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:0,euObj:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
  'Direttore Sviluppo CAF (DS CAF)':{fisso:1500,soglia:0,fissoSopra:1500,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:4,cardGold:4,cardPlatinum:4,cardBusiness:4},
  'Direttore Commerciale Utility (DC Utility)':{fisso:2500,soglia:0,fissoSopra:2500,utility:2,utilitySopra:2,eu:0,euObj:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
- 'Direttore Sviluppo Extra Utility (DS Extra Utility)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
- 'Direttore Commerciale Extra Utility (DC Extra Utility)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
- 'Direttore Commerciale CAF (DC CAF)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:7,cardGold:7,cardPlatinum:7,cardBusiness:7},
+ 'Direttore Sviluppo Extra Utility (DS Extra Utility)':{fisso:1500,soglia:0,fissoSopra:1500,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
+ 'Direttore Commerciale Extra Utility (DC Extra Utility)':{fisso:2500,soglia:0,fissoSopra:2500,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
+ 'Direttore Commerciale CAF (DC CAF)':{fisso:2500,soglia:0,fissoSopra:2500,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:7,cardGold:7,cardPlatinum:7,cardBusiness:7},
  'Direttore Vendite (DV)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:0,euObj:0,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
  'Direttore Generale (DG)':{fisso:5000,soglia:0,fissoSopra:5000,utility:5,utilitySopra:5,eu:15,euObj:15,cardSilver:5,cardGold:5,cardPlatinum:5,cardBusiness:5},
  'Presidente (PRES)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:8,euObj:8,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3}
@@ -418,6 +418,13 @@ const DEFAULT_COMMISSIONS={
 db.commissions=db.commissions||{};
 if(!localStorage.getItem('ailcaf_hr_commissions_v3')){db.commissions={};localStorage.setItem('ailcaf_hr_commissions_v3','1');}
 ROLE_ORDER.forEach(r=>{db.commissions[r]=Object.assign({},DEFAULT_COMMISSIONS[r],db.commissions[r]||{})});
+// Fissi direttori (Damiano 30/12): Direttori Sviluppo 1.500 €, Direttori Commerciali 2.500 €, tutti i reparti.
+// Correzione una tantum anche sulle provvigioni già salvate nel browser, senza toccare le altre modifiche.
+if(!localStorage.getItem('ailcaf_hr_commissions_v4')){
+ ['Direttore Sviluppo Rete (DS Rete)','Direttore Sviluppo CAF (DS CAF)','Direttore Sviluppo Extra Utility (DS Extra Utility)'].forEach(r=>{db.commissions[r].fisso=1500;db.commissions[r].fissoSopra=1500});
+ ['Direttore Commerciale Utility (DC Utility)','Direttore Commerciale Extra Utility (DC Extra Utility)','Direttore Commerciale CAF (DC CAF)'].forEach(r=>{db.commissions[r].fisso=2500;db.commissions[r].fissoSopra=2500});
+ localStorage.setItem('ailcaf_hr_commissions_v4','1');localStorage.setItem(KEY,JSON.stringify(db));
+}
 let payrollDept='Rete Vendita';
 function deptOf(e){
  if(!e)return payrollDept;
@@ -1423,7 +1430,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "account-personali-credenziali-produzione"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "fissi-direttori-ds1500-dc2500"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
