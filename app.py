@@ -203,6 +203,8 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 </div>
 <div class="local-part-head" id="localTeamHead" style="display:none"><span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">2 · Rete</span><span class="obj-label">Obiettivo</span></div>
 <div class="fixed-status" id="fixedStatus"></div>
+<div class="obj-rows" id="ufficiObjWrap" style="display:none"><div class="obj-row"><label for="rUfficiObj">Uffici a obiettivo</label><input id="rUfficiObj" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"><span class="objective-flag" id="flagUfficiObj" hidden>✓ Obiettivo centrato</span></div></div>
+<div class="obj-rows" id="bonusVarWrap" style="display:none"><div class="obj-row"><label for="rBonusVar">Bonus variabile €</label><input id="rBonusVar" type="number" min="0" step="50" placeholder="0" oninput="calcRete()"></div></div>
 <div class="sim-section" id="secUtility">
 <div class="sim-section-head"><h4>Utility</h4><span class="objective-flag" id="flagUtility" hidden>✓ Obiettivo centrato</span></div>
 <p class="target-note" id="targetUtility"></p>
@@ -429,7 +431,10 @@ function refreshDeptEmployees(){
 function loadDeptEmployee(){
  const e=db.employees.find(x=>x.id===document.getElementById('deptEmployee').value);
  document.getElementById('deptRole').value=e?(e.role||''):'';
- const isLocal=!!(e&&e.role==='Local Manager');document.getElementById('localPersonalFields').style.display=isLocal?'':'none';document.getElementById('localTeamHead').style.display=isLocal?'':'none';
+ const isLocal=!!(e&&e.role==='Local Manager');document.getElementById('localPersonalFields').style.display=isLocal?'':'none';
+ const teamHead=document.getElementById('localTeamHead');const isRegional=!!(e&&e.role==='Regional Manager');
+ teamHead.style.display=(isLocal||isRegional)?'':'none';
+ teamHead.innerHTML='<span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">'+(isLocal?'2 · Rete':'Rete')+'</span><span class="obj-label">Obiettivo</span>';
  if(e){const p=document.getElementById('pEmployee');if(p){p.value=e.id;loadPayrollEmployee();}}
  calcRete();renderDeptHours();
 }
@@ -489,7 +494,7 @@ function computeRete(role,inp,comm){
   if(role==='Family Advisor'){euRate=eu>=3?(c.eu||50):0;euWhy=eu>=3?'da 3 prodotti in su':'sotto 3 prodotti: € 0 a prodotto';}
   if(isLocal){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euWhy='scaglione '+(eu>=20?'20+':eu>=10?'10–19':eu>=5?'5–9':'0–4 prodotti: € 0 a prodotto');}
   if(role==='Regional Manager'){euRate=eu>=20?10:eu>=10?7.5:eu>=5?5:0;euWhy='scaglione '+(eu>=20?'20+':eu>=10?'10–19':eu>=5?'5–9':'0–4 prodotti: € 0 a prodotto');}
-  if(role.includes('Extra Utility')){euRate=c.eu;euWhy='tariffa del ruolo';}
+  if(role.includes('Extra Utility')){euRate=uff>=6?(c.euObj||40):(c.eu||20);euWhy=uff>=6?'obiettivo uffici raggiunto':'obiettivo uffici non raggiunto';}
   if(role==='Direttore Vendite (DV)'&&!euRate)euWhy='tariffa non prevista nel piano DV (modificabile in tabella provvigioni)';
   sep('Extra Utility');
   if(eu>0)add('Prodotti venduti '+eu+' × '+eur(euRate)+' ('+euWhy+')',eu*euRate);
@@ -516,13 +521,18 @@ function computeRete(role,inp,comm){
   if(cardTot>=100)addBonus('Bonus Card Local — obiettivo 100 Card raggiunto',500);else if(cardTot>=50)addBonus('Bonus Card Local — obiettivo 50 Card raggiunto',200);
   if(eu>=25)addBonus('Bonus EU Local — obiettivo 25 prodotti raggiunto',600);else if(eu>=15)addBonus('Bonus EU Local — obiettivo 15 prodotti raggiunto',300);else if(eu>=8)addBonus('Bonus EU Local — obiettivo 8 prodotti raggiunto',150);
  }
+ if(role==='Direttore Commerciale Utility (DC Utility)'){const b=uff>=10?2000:uff>=7?1500:uff>=5?1000:0;if(b)addBonus('Bonus uffici a obiettivo — '+uff+' uffici',b);}
+ if(role==='Direttore Sviluppo CAF (DS CAF)'){const b=uff>=10?1200:uff>=7?800:uff>=5?500:0;if(b)addBonus('Bonus uffici a obiettivo — '+uff+' uffici',b);}
+ if(role==='Direttore Commerciale CAF (DC CAF)'){const b=uff>=10?2400:uff>=7?1600:uff>=5?1000:0;if(b)addBonus('Bonus uffici a obiettivo — '+uff+' uffici',b);}
+ if(role.includes('Extra Utility')){const b=uff>=10?1500:uff>=7?800:uff>=6?500:0;if(b)addBonus('Bonus uffici a budget — '+uff+' uffici',b);}
+ if((role==='Direttore Sviluppo Rete (DS Rete)'||role==='Regional Manager')&&(+inp.bonusVar||0)>0)addBonus('Bonus variabile mese su mese',+inp.bonusVar);
  if(role==='Regional Manager'){if(cardTot>=500)addBonus('Bonus Card — obiettivo 500 Card raggiunto',1000);else if(cardTot>=300)addBonus('Bonus Card — obiettivo 300 Card raggiunto',500);}
  if(bonuses.length){sep('Bonus obiettivo sbloccati');bonuses.forEach(([l,a])=>add(l,a));if(!isLocal)subGroup('Bonus');}
  if(isLocal&&section>0)rows.push(['Subtotale Rete',Math.round(section*100)/100]);
  return {rows,total:Math.round(total*100)/100,cardTot};
 }
 //CALC_END
-function reteInputs(){const v=id=>Number(document.getElementById(id)?.value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:0,bonusVar:0,incasso:0}}
+function reteInputs(){const v=id=>Number(document.getElementById(id)?.value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:v('rUfficiObj'),bonusVar:v('rBonusVar'),incasso:0}}
 // Badge a destra: solo obiettivi effettivamente sbloccati, niente popup e niente se non raggiunti.
 let shownBonusKeys=new Set();let shownFlags=new Set();
 function badgeGroup(label){
@@ -561,12 +571,12 @@ function objectiveTargets(role){
  const t={Utility:'', 'Extra Utility':'', Card:''};
  if(role==='Family Advisor'){t.Utility='Obiettivo: 51 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto 51: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Da 3 prodotti: € 50 a prodotto + bonus € 100 (5 prodotti bonus € 200 · 10 bonus € 500). Sotto 3 prodotti: € 0.';t.Card='Obiettivo: 15 Card (bonus € 100) · 30 Card bonus € 300.';}
  else if(role==='Local Manager'){t.Utility='';t['Extra Utility']='';t.Card='';}
- else if(role==='Regional Manager'){t.Utility='Obiettivo: 1.500 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Obiettivo: 5 prodotti, tariffa a scaglioni (€ 5 / € 7,50 / € 10).';t.Card='Obiettivo: 300 Card (bonus € 500) · 500 Card bonus € 1.000.';}
+ else if(role==='Regional Manager'){t.Utility='';t['Extra Utility']='';t.Card='';}
  else if(role==='Dipendente CAF'){t.Card='Obiettivo: 15 Card. Solo reparto Card, nessun fisso.';}
- else if(role==='Direttore Sviluppo Rete (DS Rete)'){t.Utility='Solo Utility luce/gas/telefonia: '+eur(c.utility)+' a gettone.';}
- else if(role==='Direttore Commerciale Utility (DC Utility)'){t.Utility='Solo Utility luce/gas/telefonia: '+eur(c.utility)+' a gettone.';}
- else if(role.includes('Extra Utility')){t['Extra Utility']='Solo Extra Utility: '+eur(c.eu)+' a prodotto.';}
- else if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){t.Card='Solo Card: '+eur(c.cardSilver)+' a Card.';}
+ else if(role==='Direttore Sviluppo Rete (DS Rete)'){t.Utility='';}
+ else if(role==='Direttore Commerciale Utility (DC Utility)'){t.Utility='';}
+ else if(role.includes('Extra Utility')){t['Extra Utility']='';}
+ else if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){t.Card='';}
  else if(top){t.Utility='Su tutto: Utility '+eur(c.utility)+' a gettone, Card '+eur(c.cardSilver)+' a Card.';t['Extra Utility']=role==='Direttore Vendite (DV)'?'Extra Utility: tariffa non prevista nel piano DV (0, modificabile in tabella provvigioni).':'Extra Utility '+eur(c.eu)+' a prodotto.';t.Card=t.Utility;}
  return t;
 }
@@ -585,6 +595,12 @@ function objectiveFlags(role,inp,r){
  };
 }
 function renderRoleSections(role){
+ const uffWrap=document.getElementById('ufficiObjWrap'),varWrap=document.getElementById('bonusVarWrap');
+ const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role)||role.includes('Extra Utility');
+ if(uffWrap)uffWrap.style.display=hasUffici?'':'none';
+ if(varWrap)varWrap.style.display=(role==='Direttore Sviluppo Rete (DS Rete)'||role==='Regional Manager')?'':'none';
+ const uffFlag=document.getElementById('flagUfficiObj');
+ if(uffFlag){const uff=Number(document.getElementById('rUfficiObj')?.value)||0;uffFlag.hidden=!(hasUffici&&uff>=(role.includes('Extra Utility')?6:5));}
  const rep=role?repartiForRole(role):{Utility:true,'Extra Utility':true,Card:true};
  const targets=role?objectiveTargets(role):{Utility:'','Extra Utility':'',Card:''};
  [['Utility','secUtility','targetUtility'],['Extra Utility','secExtraUtility','targetExtraUtility'],['Card','secCard','targetCard']].forEach(([name,secId,targetId])=>{
@@ -608,7 +624,7 @@ function renderFixedStatus(role,inp){
  if(!role){el.innerHTML='';return}
  const c=db.commissions[role]||{};const ctr=+inp.ctr||0;
  const chip=(label,amount,state)=>'<span class="fixed-chip '+state+'">'+(state==='reached'?'✓ ':'')+esc(label)+' · Fisso <b>'+money(amount)+'</b></span>';
- if(role==='Local Manager'){el.innerHTML='';return}
+ if(role==='Local Manager'||role==='Regional Manager'){el.innerHTML='';return}
  if(c.soglia&&Number(c.fissoSopra)!==Number(c.fisso)){
   const reached=ctr>=c.soglia;
   el.innerHTML=chip('Sotto '+c.soglia+' contratti',c.fisso,reached?'':'current')
@@ -1078,7 +1094,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-local-personale-rete"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-regional-rete-bonus-direttori"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
