@@ -62,7 +62,8 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 #authUserBar{display:flex;gap:12px;align-items:center;justify-content:flex-end;color:#d9e6f4;font-size:13px}
 #authUserBar button{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:7px;padding:6px 10px;cursor:pointer}
 /* Badge obiettivi sbloccati nel simulatore (a destra, niente popup) */
-.rete-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.rete-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "rail" "results";gap:18px;align-items:start}
+.rete-results table{min-width:0;width:100%}.rete-results th,.rete-results td{overflow-wrap:anywhere;vertical-align:top}.rete-results td{white-space:nowrap}.contact-link{color:var(--blue);text-decoration:none;font-weight:700}
 .rete-layout.has-bonuses{grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"inputs rail" "results rail"}
 .rete-inputs{grid-area:inputs;min-width:0}.rete-results{grid-area:results;min-width:0}
 .bonus-rail{grid-area:rail;position:sticky;top:16px}
@@ -80,7 +81,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 .bonus-badge.is-new .bonus-check{animation:bonusCheck .55s cubic-bezier(.2,1.8,.4,1) both}
 @keyframes bonusPop{0%{opacity:0;transform:translateX(34px) scale(.88)}60%{opacity:1;transform:translateX(-4px) scale(1.03)}100%{opacity:1;transform:none}}
 @keyframes bonusCheck{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
-@media(max-width:1050px){.rete-layout.has-bonuses{grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "rail" "results"}.bonus-rail{position:static}.bonus-badge.is-new{animation-name:bonusPopUp}@keyframes bonusPopUp{0%{opacity:0;transform:translateY(18px) scale(.94)}100%{opacity:1;transform:none}}}
+@media(max-width:1050px){.rete-layout,.rete-layout.has-bonuses{grid-template-columns:minmax(0,1fr);grid-template-areas:"inputs" "rail" "results"}.bonus-rail{position:static}.bonus-badge.is-new{animation-name:bonusPopUp}@keyframes bonusPopUp{0%{opacity:0;transform:translateY(18px) scale(.94)}100%{opacity:1;transform:none}}}
 .sim-section{border:1px solid var(--line);border-radius:13px;padding:15px 16px 5px;margin-bottom:13px;background:#fbfcfe;transition:border-color .25s,box-shadow .25s}
 .sim-section.centered{border-color:#9fd8ba;box-shadow:0 0 0 3px #16865b14}
 .sim-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -102,6 +103,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 .sim-section[hidden]{display:none!important}
 tr.sim-sep th{background:#eef4fb;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;font-size:12.5px}
 tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
+@media(max-width:700px){.panel{padding:14px}.rete-layout{gap:14px}.sim-section{padding:13px 12px 4px}.sim-section .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}.rete-results .actions .btn{width:100%;padding:14px}.rete-results th,.rete-results td{padding:10px 7px;font-size:12.5px}.fixed-chip{flex:1 1 140px}.bonus-badge{padding:12px}.bonus-amount{font-size:17px}.local-part-head{font-size:14px;flex-wrap:wrap}}
 
 </style>
 </head>
@@ -156,7 +158,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 </section>
 <section id="employees" class="view">
 <div class="page-title"><div><h2>Anagrafica dipendenti</h2><div class="sub">Dati personali, area aziendale, ruolo e profilo di accesso</div></div><button class="btn orange" onclick="openEmployee()">+ Aggiungi dipendente</button></div>
-<div class="panel"><div class="panel-head"><h3>Elenco dipendenti</h3><input class="search" id="employeeSearch" placeholder="Cerca nome, ruolo o sede..." oninput="renderEmployees()"></div><div class="table-wrap" id="employeeTable"></div></div>
+<div class="panel"><div class="panel-head"><h3>Elenco dipendenti</h3><input class="search" id="employeeSearch" placeholder="Cerca nome, ruolo, cellulare, email o ufficio..." oninput="renderEmployees()"></div><div class="table-wrap" id="employeeTable"></div></div>
 <div class="panel"><div class="panel-head"><div><h3>Presenze e ore lavorate</h3><div class="sub">Registra le ore per il singolo dipendente e consulta le ultime registrazioni</div></div></div><form id="attendanceForm" class="attendance-form"><div><label>Dipendente</label><select id="aEmployee" required><option value="">Seleziona</option></select></div><div><label>Data</label><input id="aDate" type="date" required></div><div><label>Ore lavorate</label><input id="aHours" type="number" min="0.5" max="24" step="0.5" required placeholder="8"></div><button class="btn orange" type="submit">Registra ore</button></form><div id="attendanceRecentEmployees" class="note" style="margin-top:12px">Nessuna registrazione inserita.</div></div>
 </section>
 <section id="contracts" class="view">
@@ -235,7 +237,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <p class="target-note" id="targetAltri">Uffici a obiettivo: bonus direttori e obiettivo DV / DG / PRES (da 5 uffici).</p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
 <div class="field"><label>Uffici a obiettivo (bonus direttori)</label><input id="rUfficiObj" type="number" min="0" step="1" value="0" oninput="calcRete()"></div>
-<div class="field"><label>Bonus variabile mese su mese € (se previsto)</label><input id="rBonusVar" type="number" min="0" step="50" value="0" oninput="calcRete()"></div>
+<div class="field"><label>Bonus variabile mese su mese € (Regional / DS Rete)</label><input id="rBonusVar" type="number" min="0" step="50" value="0" oninput="calcRete()"></div><div class="field"><label>Incasso filiale € (DS/DC CAF, DG, PRES)</label><input id="rIncasso" type="number" min="0" step="100" value="0" oninput="calcRete()"></div>
 </div></div>
 <p class="note">Piramide a salire: Family Advisor → Dipendente CAF → Local Manager → Regional Manager → DS Rete → DS CAF → DC Utility → DS Extra Utility → DC Extra Utility → DC CAF → DV → DG → PRES. Provvigioni per reparto: DC/DS CAF e Dipendente CAF solo Card · DC/DS Extra Utility solo Extra Utility · DC Utility/DS Rete solo Utility (luce/gas/telefonia) · Local, Family, Regional, DV, DG e PRES su tutto. Per il Local Manager: prima la sezione Personale, poi la Squadra sotto (ufficio), ognuna con Utility, Extra Utility, Card, flag obiettivo e bonus.</p>
 </div>
@@ -251,7 +253,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <form id="deptHoursForm" class="attendance-form"><div><label>Data</label><input id="dhDate" type="date" required></div><div><label>Ore lavorate</label><input id="dhHours" type="number" min="0.5" max="24" step="0.5" required placeholder="8"></div><div></div><button class="btn orange" type="submit">Registra ore</button></form>
 <div id="deptHoursList" class="note" style="margin-top:12px">Nessuna ora registrata nel mese.</div></div>
 <div class="panel"><div class="panel-head"><h3>Provvigioni per ruolo (salvate)</h3><button class="btn orange small" type="button" onclick="saveCommissions()">Salva provvigioni</button></div>
-<p class="note">Valori dal piano compensi completo e dal riepilogo fissi/bonus, in ordine di piramide a salire (Family Advisor in basso, PRES in alto). Modificali e premi Salva: restano salvati nel portale e il calcolo Rete Vendita li usa subito.</p>
+<p class="note">Valori dal piano compensi completo e dal riepilogo fissi/bonus, piramide a salire (Family in basso, PRES in alto). Gettone Utility = tariffa base del ruolo: Enel, Fastweb e RID hanno gettoni diversi nel piano, il totale Utility è sui gettoni pagati inseriti. DV: Extra Utility non prevista nel piano DV, tariffa 0 modificabile qui. Modifica e premi Salva: il calcolo li usa subito.</p>
 <div class="table-wrap" id="commissionTable"></div><div id="commissionStatus" class="note"></div></div>
 
 <div class="panel"><div class="panel-head"><h3>Simulazioni predefinite per ruolo</h3></div>
@@ -312,13 +314,13 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="modal" id="employeeModal"><div class="modal-box"><div class="modal-head"><h3 id="employeeModalTitle">Nuovo dipendente</h3><button class="close" onclick="closeModal('employeeModal')">Chiudi</button></div>
 <form id="employeeForm"><input type="hidden" id="eId"><div class="form-grid">
 <div class="field"><label>Nome *</label><input id="eName" required></div><div class="field"><label>Cognome *</label><input id="eSurname" required></div><div class="field"><label>Codice fiscale</label><input id="eTax"></div>
-<div class="field"><label>Email</label><input id="eEmail" type="email"></div><div class="field"><label>Telefono</label><input id="ePhone"></div>
-<div class="field"><label>Indirizzo *</label><input id="eAddress" required placeholder="Via/Piazza e nome della strada"></div>
-<div class="field"><label>Numero civico *</label><input id="eCivic" required placeholder="Es. 25/A"></div>
-<div class="field"><label>CAP *</label><input id="eCap" required inputmode="numeric" maxlength="5" pattern="[0-9]{5}" title="Inserisci un CAP di 5 cifre" placeholder="Es. 00100"></div>
-<div class="field"><label>Città *</label><input id="eCity" required></div>
-<div class="field"><label>Provincia *</label><input id="eProvince" required maxlength="2" minlength="2" placeholder="Es. RM"></div>
-<div class="field"><label>Sede aziendale</label><input id="eOffice" placeholder="Es. Roma"></div>
+<div class="field"><label>Email personale / aziendale</label><input id="eEmail" type="email" autocomplete="email" placeholder="nome@ailcaf.ai"></div><div class="field"><label>Cellulare personale</label><input id="ePhone" type="tel" autocomplete="tel" placeholder="Es. 333 1234567"></div>
+<div class="field"><label>Indirizzo</label><input id="eAddress" placeholder="Via/Piazza e nome della strada"></div>
+<div class="field"><label>Numero civico</label><input id="eCivic" placeholder="Es. 25/A"></div>
+<div class="field"><label>CAP</label><input id="eCap" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" title="Inserisci un CAP di 5 cifre" placeholder="Es. 00100"></div>
+<div class="field"><label>Città</label><input id="eCity"></div>
+<div class="field"><label>Provincia</label><input id="eProvince" maxlength="2" minlength="2" placeholder="Es. RM"></div>
+<div class="field"><label>Ufficio di competenza</label><select id="eOffice" onchange="fillOfficeContacts(true)"><option value="">Da assegnare</option><option>Direzione / Rete nazionale</option><option>Roma Tiburtina</option><option>Roma2 Morena</option><option>Roma3</option><option>Palestrina</option><option>Narni</option><option>Viterbo</option><option>Cinisello / Milano1</option><option>Curno / Bergamo</option><option>Brindisi</option><option>Bari</option><option>Pulsano</option><option>Grottaglie</option><option>Giugliano</option><option>Lecce</option><option>Corigliano</option></select></div><div class="field"><label>Cellulare ufficio</label><input id="eOfficePhone" type="tel" placeholder="Cellulare della sede"></div><div class="field"><label>Email ufficio</label><input id="eOfficeEmail" type="email" placeholder="sede@ailcaf.ai"></div><div class="field wide"><label>Indirizzo ufficio</label><input id="eOfficeAddress" readonly placeholder="Si compila dall'ufficio scelto"></div>
 <div class="field"><label>Reparto / Area aziendale *</label><select id="eArea" required><option value="">Seleziona reparto</option><option>Dipendente Ufficio</option><option>Dipendente CAF</option><option>Rete Vendita</option><option>Centralino e Backoffice</option><option>Rete</option></select></div>
 <div class="field"><label>Ruolo aziendale *</label><select id="eRole" required onchange="syncAreaFromRole()">
 <option value="">Seleziona ruolo</option>
@@ -327,8 +329,8 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <optgroup label="Altri ruoli"><option>Team Leader</option><option>Assistant Manager</option><option>Direttore Generale</option><option>Direttore Commerciale CAF</option><option>Direttore Commerciale Extrautility</option><option>Direttore Commerciale Utility</option><option>Direttore Sviluppo Rete</option><option>Direttore Sviluppo CAF</option><option>Direttore Vendite</option><option>Direttore Commerciale</option><option>Dipendente Ufficio</option></optgroup>
 </select></div>
 <div class="field"><label>Profilo di accesso *</label><select id="eAccess" required><option value="">Seleziona profilo</option><option>Super Admin</option><option>Admin</option><option>Programmatore</option><option>HR</option><option>Supervisor</option><option>Dipendente</option></select></div>
-<div class="field"><label>Data assunzione / inizio rapporto *</label><input id="eStart" type="date" required></div>
-<div class="field"><label>Tipologia ctr *</label><select id="eContractType" required><option value="">Seleziona tipologia</option><option>Co.co.co.</option><option>CCNL</option></select></div><div class="field"><label>Durata ctr *</label><select id="eDurationType" required onchange="toggleEmployeeDuration()"><option value="">Seleziona durata</option><option>Indeterminato</option><option>Determinato</option></select></div>
+<div class="field"><label>Data assunzione / inizio rapporto</label><input id="eStart" type="date"></div>
+<div class="field"><label>Tipologia ctr</label><select id="eContractType"><option value="">Seleziona tipologia</option><option>Co.co.co.</option><option>CCNL</option></select></div><div class="field"><label>Durata ctr</label><select id="eDurationType" onchange="toggleEmployeeDuration()"><option value="">Seleziona durata</option><option>Indeterminato</option><option>Determinato</option></select></div>
 <div class="field" id="employeeMonthsField" style="display:none"><label>Durata in mesi *</label><input id="eMonths" type="number" min="1" max="120" step="1" placeholder="Es. 6" oninput="updateEmployeeEndDate()"></div>
 <div class="field"><label>Data fine contratto</label><input id="eEnd" type="date" readonly></div>
 <div class="field"><label>CCNL / Inquadramento</label><input id="eLevel" placeholder="Es. Commercio, livello 4"></div>
@@ -363,7 +365,7 @@ function options(id){document.getElementById(id).innerHTML='<option value="">Sel
 function syncAreaFromRole(){let role=document.getElementById('eRole').value;let central=['Centralinista','Operatore Call Center','Responsabile Centralino','Addetto Back Office','Responsabile Back Office','HR','Amministrazione','Dipendente Ufficio'];document.getElementById('eArea').value=central.includes(role)?'Dipendente Ufficio':role==='Dipendente CAF'?'Dipendente CAF':(role?'Rete Vendita':'')}
 function toggleEmployeeDuration(){let fixed=eDurationType.value==='Determinato';employeeMonthsField.style.display=fixed?'block':'none';eMonths.required=fixed;if(!fixed){eMonths.value='';eEnd.value=''}}
 function updateEmployeeEndDate(){let start=eStart.value;let months=parseInt(eMonths.value,10);if(eDurationType.value!=='Determinato'||!start||!months||months<1){eEnd.value='';return}let d=new Date(start+'T12:00:00');let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));eEnd.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eAddress:e.address,eCivic:e.civic,eCap:e.cap,eCity:e.city,eProvince:e.province,eOffice:e.office,eArea:e.area,eRole:e.role,eAccess:e.access,eStart:e.start,eContractType:e.contractType,eDurationType:e.durationType,eMonths:e.months,eEnd:e.end,eLevel:e.level,eRal:e.ral,eHours:e.hours,eStatus:e.status,eNotes:e.notes,eId:e.id}))document.getElementById(k).value=v||''}toggleEmployeeDuration();updateEmployeeEndDate();openModal('employeeModal')}
+function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;ensureOfficeOption(e.office||'');for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eAddress:e.address,eCivic:e.civic,eCap:e.cap,eCity:e.city,eProvince:e.province,eOffice:e.office,eOfficePhone:e.officePhone,eOfficeEmail:e.officeEmail,eOfficeAddress:e.officeAddress,eArea:e.area,eRole:e.role,eAccess:e.access,eStart:e.start,eContractType:e.contractType,eDurationType:e.durationType,eMonths:e.months,eEnd:e.end,eLevel:e.level,eRal:e.ral,eHours:e.hours,eStatus:e.status,eNotes:e.notes,eId:e.id}))document.getElementById(k).value=v||'';fillOfficeContacts(false)}toggleEmployeeDuration();updateEmployeeEndDate();openModal('employeeModal')}
 function toggleContractDuration(){let fixed=document.getElementById('cDurationType').value==='Determinato';let field=document.getElementById('contractMonthsField');let months=document.getElementById('cMonths');field.style.display=fixed?'block':'none';months.required=fixed;if(!fixed){months.value='';document.getElementById('cEnd').value=''}}
 function updateContractEndDate(){let start=document.getElementById('cStart').value;let months=parseInt(document.getElementById('cMonths').value,10);if(document.getElementById('cDurationType').value!=='Determinato'||!start||!months||months<1){document.getElementById('cEnd').value='';return}let d=new Date(start+'T12:00:00');let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));document.getElementById('cEnd').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function openContract(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('cEmployee');document.getElementById('contractForm').reset();openModal('contractModal')}
@@ -387,18 +389,20 @@ function openEmployeeContractSummary(emp){
  if(!db.documents.some(d=>d.employee===emp.id&&d.type==='Riepilogo contrattuale')){
   db.documents.push({id:crypto.randomUUID(),employee:emp.id,type:'Riepilogo contrattuale',date:new Date().toISOString().slice(0,10),name:'Riepilogo rapporto di lavoro',notes:'Generato automaticamente al salvataggio del dipendente.'});
  }
- const rows=[['Nome e cognome',emp.name+' '+emp.surname],['Codice fiscale',emp.tax],['Email',emp.email],['Telefono',emp.phone],['Residenza',[emp.address,emp.civic,emp.cap,emp.city,emp.province].filter(Boolean).join(', ')],['Sede aziendale',emp.office],['Area',emp.area],['Ruolo',emp.role],['Data inizio rapporto',emp.start],['Tipologia',emp.contractType],['Durata',emp.durationType],['Durata in mesi',emp.months],['Data fine',emp.end],['CCNL / Inquadramento',emp.level],['RAL (€)',emp.ral],['Ore settimanali',emp.hours],['Stato',emp.status],['Note',emp.notes]];
+ const rows=[['Nome e cognome',emp.name+' '+emp.surname],['Codice fiscale',emp.tax],['Email',emp.email],['Cellulare',emp.phone],['Residenza',[emp.address,emp.civic,emp.cap,emp.city,emp.province].filter(Boolean).join(', ')],['Ufficio di competenza',emp.office],['Cellulare ufficio',emp.officePhone],['Email ufficio',emp.officeEmail],['Indirizzo ufficio',emp.officeAddress],['Area',emp.area],['Ruolo',emp.role],['Data inizio rapporto',emp.start],['Tipologia',emp.contractType],['Durata',emp.durationType],['Durata in mesi',emp.months],['Data fine',emp.end],['CCNL / Inquadramento',emp.level],['RAL (€)',emp.ral],['Ore settimanali',emp.hours],['Stato',emp.status],['Note',emp.notes]];
  const printable=rows.filter(x=>x[1]!==''&&x[1]!==null&&x[1]!==undefined).map(x=>'<tr><th>'+esc(x[0])+'</th><td>'+esc(x[1])+'</td></tr>').join('');
  const w=window.open('','_blank');
  if(w){w.document.write('<!doctype html><html lang="it"><meta charset="utf-8"><title>Riepilogo rapporto di lavoro</title><style>body{font:14px Arial,sans-serif;color:#172334;margin:38px}h1{color:#173f70;font-size:23px}p{color:#667}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:11px;border-bottom:1px solid #ddd}th{width:34%;color:#173f70;background:#f3f5f9}@media print{button{display:none}}</style><h1>AILCAF — Riepilogo rapporto di lavoro</h1><p>Documento riepilogativo generato automaticamente dal gestionale.</p><table>'+printable+'</table><p style="margin-top:32px">Data generazione: '+new Date().toLocaleDateString('it-IT')+'</p><button onclick="window.print()">Stampa / Salva come PDF</button></html>');w.document.close();}
 }
-document.getElementById('employeeForm').onsubmit=e=>{e.preventDefault();if(eDurationType.value==='Determinato'&&(!eMonths.value||Number(eMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateEmployeeEndDate();let id=document.getElementById('eId').value;let isNew=!id;let obj={id:id||crypto.randomUUID(),name:eName.value.trim(),surname:eSurname.value.trim(),tax:eTax.value,email:eEmail.value,phone:ePhone.value,address:eAddress.value,civic:eCivic.value,cap:eCap.value,city:eCity.value,province:eProvince.value,office:eOffice.value,area:eArea.value,role:eRole.value,access:eAccess.value,start:eStart.value,contractType:eContractType.value,durationType:eDurationType.value,months:eDurationType.value==='Determinato'?Number(eMonths.value):null,end:eEnd.value,level:eLevel.value,ral:eRal.value,hours:eHours.value,status:eStatus.value,notes:eNotes.value};let i=db.employees.findIndex(x=>x.id===id);if(i>=0)db.employees[i]=obj;else db.employees.push(obj);closeModal('employeeModal');save()};
+document.getElementById('employeeForm').onsubmit=e=>{e.preventDefault();if(eDurationType.value==='Determinato'&&(!eMonths.value||Number(eMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateEmployeeEndDate();let id=document.getElementById('eId').value;let isNew=!id;let obj={id:id||crypto.randomUUID(),name:eName.value.trim(),surname:eSurname.value.trim(),tax:eTax.value,email:eEmail.value.trim(),phone:ePhone.value.trim(),address:eAddress.value,civic:eCivic.value,cap:eCap.value,city:eCity.value,province:eProvince.value,office:eOffice.value,officePhone:eOfficePhone.value.trim(),officeEmail:eOfficeEmail.value.trim(),officeAddress:eOfficeAddress.value,area:eArea.value,role:eRole.value,access:eAccess.value,start:eStart.value,contractType:eContractType.value,durationType:eDurationType.value,months:eDurationType.value==='Determinato'?Number(eMonths.value):null,end:eEnd.value,level:eLevel.value,ral:eRal.value,hours:eHours.value,status:eStatus.value,notes:eNotes.value};let i=db.employees.findIndex(x=>x.id===id);if(i>=0)db.employees[i]=obj;else db.employees.push(obj);closeModal('employeeModal');save()};
 document.getElementById('contractForm').onsubmit=e=>{e.preventDefault();if(cDurationType.value==='Determinato'&&(!cMonths.value||Number(cMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateContractEndDate();db.contracts.push({id:crypto.randomUUID(),employee:cEmployee.value,type:cType.value,durationType:cDurationType.value,months:cDurationType.value==='Determinato'?Number(cMonths.value):null,level:cLevel.value,start:cStart.value,end:cEnd.value,ral:cRal.value,hours:cHours.value,status:cStatus.value});closeModal('contractModal');save()};
 document.getElementById('leaveForm').onsubmit=e=>{e.preventDefault();db.leaves.push({id:crypto.randomUUID(),employee:lEmployee.value,type:lType.value,status:lStatus.value,from:lFrom.value,to:lTo.value,quantity:lQuantity.value,notes:lNotes.value,created:new Date().toISOString()});closeModal('leaveModal');save()};
 document.getElementById('documentForm').onsubmit=async e=>{e.preventDefault();const file=document.getElementById('dFile').files[0];let fileData=null,fileName='';if(file){if(file.size>1500000){alert('File troppo grande: massimo 1,5 MB in questa versione.');return}fileData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});fileName=file.name}db.documents.push({id:crypto.randomUUID(),employee:dEmployee.value,type:dType.value,date:dDate.value,name:dName.value,notes:dNotes.value,fileData,fileName});closeModal('documentModal');save()};
 function del(arr,id,label){if(confirm('Eliminare '+label+'?')){db[arr]=db[arr].filter(x=>x.id!==id);save()}}
 function status(s){let cl=s==='Attivo'||s==='Approvata'?'green':s==='In attesa'||s==='In prova'||s==='In scadenza'?'orange':s==='Rifiutata'||s==='Cessato'?'red':'';return '<span class="pill '+cl+'">'+esc(s)+'</span>'}
-function renderEmployees(){let q=(document.getElementById('employeeSearch')?.value||'').toLowerCase();let rows=db.employees.filter(e=>(e.name+' '+e.surname+' '+e.area+' '+e.role+' '+e.access+' '+e.office).toLowerCase().includes(q)).sort((a,b)=>{const ia=ROLE_ORDER.indexOf(a.role),ib=ROLE_ORDER.indexOf(b.role);return (ia<0?99:ia)-(ib<0?99:ib)||(a.surname+a.name).localeCompare(b.surname+b.name,'it')});document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Area aziendale</th><th>Ruolo aziendale</th><th>Profilo accesso</th><th>Indirizzo</th><th>Sede</th><th>Assunzione</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>'<tr><td><b>'+esc(e.surname+' '+e.name)+'</b><br><span class="note">'+esc(e.email)+'</span></td><td>'+esc(e.area||'Rete')+'</td><td>'+esc(e.role)+'</td><td>'+esc(e.access||'Dipendente')+'</td><td>'+esc([e.address,e.civic,e.cap,e.city,e.province].filter(Boolean).join(', '))+'</td><td>'+esc(e.office)+'</td><td>'+esc(e.start)+'</td><td>'+status(e.status)+'</td><td><div class="actions"><button class="btn light small" onclick="openEmployee(&quot;'+e.id+'&quot;)">Modifica</button><button class="btn danger small" onclick="del(&quot;employees&quot;,&quot;'+e.id+'&quot;,&quot;dipendente&quot;)">Elimina</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
+function renderEmployees(){let q=(document.getElementById('employeeSearch')?.value||'').toLowerCase();let rows=db.employees.filter(e=>{const oc=officeContactsFor(e);return (e.name+' '+e.surname+' '+e.area+' '+e.role+' '+e.access+' '+e.office+' '+(e.phone||'')+' '+(e.email||'')+' '+oc.phone+' '+oc.email).toLowerCase().includes(q)}).sort((a,b)=>{const ia=ROLE_ORDER.indexOf(a.role),ib=ROLE_ORDER.indexOf(b.role);return (ia<0?99:ia)-(ib<0?99:ib)||(a.surname+a.name).localeCompare(b.surname+b.name,'it')});
+ const contact=(v,type)=>v?'<a class="contact-link" href="'+type+':'+esc(String(v).replace(/\s/g,''))+'">'+esc(v)+'</a>':'<span class="note">da inserire</span>';
+ document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Cellulare / Email</th><th>Ruolo</th><th>Ufficio di competenza</th><th>Contatti ufficio</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>{const oc=officeContactsFor(e);return '<tr><td><b>'+esc(e.surname+' '+e.name)+'</b><br><span class="note">'+esc(e.area||'Rete Vendita')+' · '+esc(e.access||'Dipendente')+'</span></td><td>'+contact(e.phone,'tel')+'<br>'+contact(e.email,'mailto')+'</td><td>'+esc(e.role)+'</td><td><b>'+esc(e.office||'Da assegnare')+'</b>'+(oc.address?'<br><span class="note">'+esc(oc.address)+'</span>':'')+'</td><td>'+contact(oc.phone,'tel')+'<br>'+contact(oc.email,'mailto')+'</td><td>'+status(e.status)+'</td><td><div class="actions"><button class="btn light small" onclick="openEmployee(&quot;'+e.id+'&quot;)">Modifica</button><button class="btn danger small" onclick="del(&quot;employees&quot;,&quot;'+e.id+'&quot;,&quot;dipendente&quot;)">Elimina</button></div></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
 function renderContracts(){let el=document.getElementById('contractTable');el.innerHTML=db.contracts.length?'<table><thead><tr><th>Dipendente</th><th>Tipologia</th><th>Inquadramento</th><th>Inizio / Fine</th><th>RAL</th><th>Stato</th><th></th></tr></thead><tbody>'+db.contracts.map(c=>'<tr><td>'+esc(empName(c.employee))+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.level)+'</td><td>'+esc(c.start)+' / '+esc(c.end)+'</td><td>'+ (c.ral?'€ '+esc(c.ral):'—')+'</td><td>'+status(c.status)+'</td><td><button class="btn danger small" onclick="del(&quot;contracts&quot;,&quot;'+c.id+'&quot;,&quot;contratto&quot;)">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun contratto registrato.</div>'}
 function renderLeaves(){let el=document.getElementById('leaveTable');el.innerHTML=db.leaves.length?'<table><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Quantità</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+db.leaves.map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+esc(l.quantity)+'</td><td>'+status(l.status)+'</td><td><div class="actions"><button class="btn light small" onclick="setLeave(&quot;'+l.id+'&quot;,&quot;Approvata&quot;)">Approva</button><button class="btn light small" onclick="setLeave(&quot;'+l.id+'&quot;,&quot;Rifiutata&quot;)">Rifiuta</button><button class="btn danger small" onclick="del(&quot;leaves&quot;,&quot;'+l.id+'&quot;,&quot;richiesta&quot;)">Elimina</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>'}
 function setLeave(id,s){let l=db.leaves.find(x=>x.id===id);if(l){l.status=s;save()}}
@@ -424,12 +428,12 @@ const DEFAULT_COMMISSIONS={
  'Direttore Sviluppo Extra Utility (DS Extra Utility)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
  'Direttore Commerciale Extra Utility (DC Extra Utility)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:20,euObj:40,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0},
  'Direttore Commerciale CAF (DC CAF)':{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:7,cardGold:7,cardPlatinum:7,cardBusiness:7},
- 'Direttore Vendite (DV)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:5,euObj:5,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
+ 'Direttore Vendite (DV)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:0,euObj:0,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3},
  'Direttore Generale (DG)':{fisso:5000,soglia:0,fissoSopra:5000,utility:5,utilitySopra:5,eu:15,euObj:15,cardSilver:5,cardGold:5,cardPlatinum:5,cardBusiness:5},
  'Presidente (PRES)':{fisso:1500,soglia:0,fissoSopra:1500,utility:1.5,utilitySopra:1.5,eu:8,euObj:8,cardSilver:3,cardGold:3,cardPlatinum:3,cardBusiness:3}
 };
 db.commissions=db.commissions||{};
-if(!localStorage.getItem('ailcaf_hr_commissions_v2')){db.commissions={};localStorage.setItem('ailcaf_hr_commissions_v2','1');}
+if(!localStorage.getItem('ailcaf_hr_commissions_v3')){db.commissions={};localStorage.setItem('ailcaf_hr_commissions_v3','1');}
 ROLE_ORDER.forEach(r=>{db.commissions[r]=Object.assign({},DEFAULT_COMMISSIONS[r],db.commissions[r]||{})});
 db.reteSimulations=db.reteSimulations||[];
 let payrollDept='Rete Vendita';
@@ -468,70 +472,101 @@ function loadDeptEmployee(){
 function syncGettoni(){document.getElementById('rGettoni').value=document.getElementById('rCtr').value}
 //CALC_START
 function computeRete(role,inp,comm){
- const c=comm[role]||{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0};
- const ctr=+inp.ctr||0,gettoni=+inp.gettoni||0,eu=+inp.eu||0,uff=+inp.ufficiObj||0;
+ const c=comm[role]||{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0};
+ const ctr=+inp.ctr||0,gettoni=+inp.gettoni||0,eu=+inp.eu||0,uff=+inp.ufficiObj||0,incasso=+inp.incasso||0;
  const cards={Silver:+inp.cardSilver||0,Gold:+inp.cardGold||0,Platinum:+inp.cardPlatinum||0,Business:+inp.cardBusiness||0};
  const cardTot=cards.Silver+cards.Gold+cards.Platinum+cards.Business;
- const rows=[];let total=0,subtotal=0;
- const add=(label,amount)=>{amount=Math.round(amount*100)/100;rows.push([label,amount]);total+=amount;subtotal+=amount};
- const sep=label=>{rows.push([label,null]);subtotal=0};
- const sub=label=>{rows.push([label,Math.round(subtotal*100)/100]);subtotal=0};
+ const eur=v=>'€ '+(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const rep=['Dipendente CAF','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role)?{Utility:false,'Extra Utility':false,Card:true}
+  :role.includes('Extra Utility')?{Utility:false,'Extra Utility':true,Card:false}
+  :['Direttore Sviluppo Rete (DS Rete)','Direttore Commerciale Utility (DC Utility)'].includes(role)?{Utility:true,'Extra Utility':false,Card:false}
+  :{Utility:true,'Extra Utility':true,Card:true};
  const isLocal=role==='Local Manager';
+ const rows=[];let total=0,group=0,section=0;
+ const add=(label,amount)=>{amount=Math.round(amount*100)/100;rows.push([label,amount]);total+=amount;group+=amount;section+=amount};
+ const sep=label=>{rows.push([label,null]);group=0};
+ const subGroup=label=>{rows.push(['Subtotale '+label,Math.round(group*100)/100]);group=0};
+ const bonuses=[];
+ const addBonus=(label,amount)=>bonuses.push([label,amount]);
  // --- Local Manager, sezione 1: Personale ---
  if(isLocal){
   const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
-  sep('1 · Personale');
-  add('Personale — Utility '+pg+' gettoni × € 9',pg*9);
-  add('Personale — Extra Utility '+pe+' × € 50',pe*50);
-  add('Personale — Card '+pc+' × € 10',pc*10);
-  if(pg>=45&&pe>=5&&pc>=15)add('Bonus budget personale',300);
-  if(pc>=15)add('Bonus Card personale — 15 Card',100);
-  if(pe>=3)add('Bonus EU personale — 3 EU vendute',100);
-  sub('Subtotale Personale');
-  sep('2 · Squadra sotto (ufficio)');
+  sep('1 · Personale (tua produzione)');section=0;
+  add('Utility personale — '+pg+' gettoni × '+eur(9),pg*9);
+  add('Extra Utility personale — '+pe+' prodotti × '+eur(50),pe*50);
+  add('Card personale — '+pc+' Card × '+eur(10),pc*10);
+  if(pg>=45&&pe>=5&&pc>=15)add('Bonus budget personale (45 gettoni + 5 EU + 15 Card)',300);
+  if(pc>=15)add('Bonus Card personale — obiettivo 15 Card raggiunto',100);
+  if(pe>=3)add('Bonus EU personale — obiettivo 3 prodotti raggiunto',100);
+  rows.push(['Subtotale Personale',Math.round(section*100)/100]);group=0;
+  sep('2 · Squadra sotto (produzione ufficio)');section=0;
  }
- // --- Fisso automatico (per il Local è il fisso della Squadra/ufficio) ---
- let fisso=c.fisso||0;
- if(isLocal){fisso=ctr>=251?1200:ctr>=201?1000:ctr>=101?900:700;}
- else if(c.soglia&&ctr>=c.soglia)fisso=c.fissoSopra;
- add('Fisso'+(role==='Family Advisor'?(ctr>=51?' (51+ contratti)':' (sotto 51 contratti)'):'') ,fisso);
+ // --- Fisso ---
+ let fisso=c.fisso||0,fissoWhy='fisso mensile da piano compensi';
+ if(isLocal){fisso=ctr>=251?1200:ctr>=201?1000:ctr>=101?900:700;fissoWhy=ctr+' contratti ufficio → scaglione '+(ctr>=251?'251+':ctr>=201?'201–250':ctr>=101?'101–200':'0–100');}
+ else if(c.soglia){const up=ctr>=c.soglia;fisso=up?c.fissoSopra:c.fisso;fissoWhy=ctr+' contratti → '+(up?'da '+c.soglia+' in su':'sotto '+c.soglia);}
+ sep('Fisso');
+ if(fisso>0)add('Fisso — '+fissoWhy,fisso);
+ else add('Fisso — non previsto per questo ruolo, solo provvigioni',0);
+ if(!isLocal)subGroup('Fisso');
  // --- Utility ---
- const uRate=isLocal?(ctr>=251?c.utilitySopra:c.utility):(c.soglia&&ctr>=c.soglia)?c.utilitySopra:c.utility;
- add('Utility — '+gettoni+' gettoni × € '+uRate,gettoni*uRate);
+ if(rep.Utility){
+  const uRate=isLocal?(ctr>=251?c.utilitySopra:c.utility):(c.soglia&&ctr>=c.soglia)?c.utilitySopra:c.utility;
+  const tier=isLocal?(ctr>=251?'scaglione 251+ contratti ufficio':'scaglione 0–250 contratti ufficio')
+   :role==='Family Advisor'?(ctr>=51?'scaglione 50+ contratti':'scaglione 0–50 contratti')
+   :role==='Regional Manager'?(ctr>=1500?'scaglione 1500+ contratti':'scaglione 0–1500 contratti'):'tariffa base del ruolo';
+  sep('Utility (luce / gas / telefonia)');
+  add('Gettoni pagati '+gettoni+' × '+eur(uRate)+' ('+tier+(gettoni!==ctr?'; contratti caricati '+ctr:'')+')',gettoni*uRate);
+  if(!isLocal)subGroup('Utility');
+ }
  // --- Extra Utility ---
- let euRate=c.eu||0,euAmount=eu*euRate;
- if(role==='Family Advisor'){euRate=eu>=3?(c.eu||50):0;euAmount=eu*euRate;}
- if(isLocal){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euAmount=eu*euRate;}
- if(role==='Regional Manager'){euRate=eu>=20?10:eu>=10?7.5:eu>=5?5:0;euAmount=eu*euRate;}
- if(role.includes('Extra Utility')){euRate=uff>=6?(c.euObj??c.eu):c.eu;euAmount=eu*euRate;}
- add('Extra Utility — '+eu+' prodotti × € '+euRate,euAmount);
+ if(rep['Extra Utility']){
+  let euRate=c.eu||0,euWhy='tariffa del ruolo';
+  if(role==='Family Advisor'){euRate=eu>=3?(c.eu||50):0;euWhy=eu>=3?'da 3 prodotti in su':'sotto 3 prodotti: € 0 a prodotto';}
+  if(isLocal){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euWhy='scaglione '+(eu>=20?'20+':eu>=10?'10–19':eu>=5?'5–9':'0–4 prodotti: € 0 a prodotto');}
+  if(role==='Regional Manager'){euRate=eu>=20?10:eu>=10?7.5:eu>=5?5:0;euWhy='scaglione '+(eu>=20?'20+':eu>=10?'10–19':eu>=5?'5–9':'0–4 prodotti: € 0 a prodotto');}
+  if(role.includes('Extra Utility')){euRate=uff>=6?(c.euObj??c.eu):c.eu;euWhy=uff>=6?'obiettivo uffici raggiunto ('+uff+' uffici a budget)':'obiettivo uffici non raggiunto ('+uff+'/6 uffici a budget)';}
+  if(role==='Direttore Vendite (DV)'&&!euRate)euWhy='tariffa non prevista nel piano DV (modificabile in tabella provvigioni)';
+  sep('Extra Utility');
+  add('Prodotti venduti '+eu+' × '+eur(euRate)+' ('+euWhy+')',eu*euRate);
+  if(!isLocal)subGroup('Extra Utility');
+ }
  // --- Card ---
- const cardAmount=cards.Silver*c.cardSilver+cards.Gold*c.cardGold+cards.Platinum*c.cardPlatinum+cards.Business*c.cardBusiness;
- add('Card — '+cardTot+' card (Silver '+cards.Silver+' · Gold '+cards.Gold+' · Platinum '+cards.Platinum+' · Business '+cards.Business+')',cardAmount);
- // --- Bonus obiettivi per ruolo/reparto ---
+ if(rep.Card){
+  sep('Card');
+  const types=[['Silver',cards.Silver,c.cardSilver],['Gold',cards.Gold,c.cardGold],['Platinum',cards.Platinum,c.cardPlatinum],['Business',cards.Business,c.cardBusiness]];
+  if(cardTot===0)add('Card — 0 Card vendute (Silver '+eur(c.cardSilver)+' · Gold '+eur(c.cardGold)+' · Platinum '+eur(c.cardPlatinum)+' · Business '+eur(c.cardBusiness)+' a Card)',0);
+  types.forEach(([t,n,r])=>{if(n>0)add('Card '+t+' — '+n+' × '+eur(r),n*r)});
+  if(!isLocal)subGroup('Card');
+ }
+ // --- Bonus obiettivi ---
  if(role==='Family Advisor'){
-  if(eu>=10)add('Bonus EU — 10 EU vendute',500);else if(eu>=5)add('Bonus EU — 5 EU vendute',200);else if(eu>=3)add('Bonus EU — 3 EU vendute',100);
-  if(cardTot>=30)add('Bonus Card — 30 Card',300);else if(cardTot>=15)add('Bonus Card — 15 Card',100);
-  if(ctr>=101&&eu>=5&&cardTot>=15)add('Bonus obiettivo CTR+EU+Card',300);
-  else if(ctr>=51&&eu>=3)add('Bonus obiettivo CTR+EU',200);
-  if(ctr>=101)add('Bonus CTR 101+',200);
+  if(eu>=10)addBonus('Bonus EU — obiettivo 10 prodotti raggiunto',500);else if(eu>=5)addBonus('Bonus EU — obiettivo 5 prodotti raggiunto',200);else if(eu>=3)addBonus('Bonus EU — obiettivo 3 prodotti raggiunto',100);
+  if(cardTot>=30)addBonus('Bonus Card — obiettivo 30 Card raggiunto',300);else if(cardTot>=15)addBonus('Bonus Card — obiettivo 15 Card raggiunto',100);
+  if(ctr>=101&&eu>=5&&cardTot>=15)addBonus('Bonus obiettivo CTR+EU+Card (o uno o l\'altro, non si somma con CTR+EU)',300);
+  else if(ctr>=51&&eu>=3)addBonus('Bonus obiettivo CTR+EU (o uno o l\'altro, non si somma con CTR+EU+Card)',200);
+  if(ctr>=101)addBonus('Bonus CTR 101+ — obiettivo 101 contratti raggiunto',200);
  }
  if(isLocal){
-  if(ctr>=201&&eu>=10&&cardTot>=50)add('Bonus obiettivo Local',300);
-  else if(ctr>=101&&eu>=6&&cardTot>=30)add('Bonus Local',300);
-  if(cardTot>=100)add('Bonus Card Local — 100 Card',500);else if(cardTot>=50)add('Bonus Card Local — 50 Card',200);
-  if(eu>=25)add('Bonus EU Local — 25 prodotti',600);else if(eu>=15)add('Bonus EU Local — 15 prodotti',300);else if(eu>=8)add('Bonus EU Local — 8 prodotti',150);
+  if(ctr>=201&&eu>=10&&cardTot>=50)addBonus('Bonus obiettivo Local — 201 CTR + 10 EU + 50 Card',300);
+  else if(ctr>=101&&eu>=6&&cardTot>=30)addBonus('Bonus Local — obiettivo ufficio raggiunto (101 CTR + 6 EU + 30 Card)',300);
+  if(cardTot>=100)addBonus('Bonus Card Local — obiettivo 100 Card raggiunto',500);else if(cardTot>=50)addBonus('Bonus Card Local — obiettivo 50 Card raggiunto',200);
+  if(eu>=25)addBonus('Bonus EU Local — obiettivo 25 prodotti raggiunto',600);else if(eu>=15)addBonus('Bonus EU Local — obiettivo 15 prodotti raggiunto',300);else if(eu>=8)addBonus('Bonus EU Local — obiettivo 8 prodotti raggiunto',150);
  }
- if(role==='Regional Manager'){if(cardTot>=500)add('Bonus Card — 500 Card',1000);else if(cardTot>=300)add('Bonus Card — 300 Card',500);}
- if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){if(uff>=10)add('Bonus Card — 10 uffici a obiettivo',1200);else if(uff>=7)add('Bonus Card — 7-9 uffici a obiettivo',800);else if(uff>=5)add('Bonus Card — 5 uffici a obiettivo',500);}
- if(role==='Direttore Commerciale Utility (DC Utility)'){if(uff>=10)add('Bonus Utility — 10-15 uffici a obiettivo',2000);else if(uff>=7)add('Bonus Utility — 7-9 uffici a obiettivo',1500);else if(uff>=5)add('Bonus Utility — 5-6 uffici a obiettivo',1000);}
- if(role.includes('Extra Utility')){if(uff>=10)add('Bonus Extra Utility — 10+ uffici a budget',1500);else if(uff>=7)add('Bonus Extra Utility — 7-9 uffici a budget',800);else if(uff>=6)add('Bonus Extra Utility — 6 uffici a budget',500);}
- if((+inp.bonusVar||0)>0)add('Bonus variabile mese su mese',+inp.bonusVar);
- if(isLocal)sub('Subtotale Squadra sotto');
+ if(role==='Regional Manager'){if(cardTot>=500)addBonus('Bonus Card — obiettivo 500 Card raggiunto',1000);else if(cardTot>=300)addBonus('Bonus Card — obiettivo 300 Card raggiunto',500);}
+ if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){if(uff>=10)addBonus('Bonus Card — 10 uffici a obiettivo',1200);else if(uff>=7)addBonus('Bonus Card — 7-9 uffici a obiettivo',800);else if(uff>=5)addBonus('Bonus Card — 5 uffici a obiettivo',500);}
+ if(role==='Direttore Commerciale Utility (DC Utility)'){if(uff>=10)addBonus('Bonus Utility — 10-15 uffici a obiettivo',2000);else if(uff>=7)addBonus('Bonus Utility — 7-9 uffici a obiettivo',1500);else if(uff>=5)addBonus('Bonus Utility — 5-6 uffici a obiettivo',1000);}
+ if(role.includes('Extra Utility')){if(uff>=10)addBonus('Bonus Extra Utility — 10+ uffici a budget',1500);else if(uff>=7)addBonus('Bonus Extra Utility — 7-9 uffici a budget',800);else if(uff>=6)addBonus('Bonus Extra Utility — 6 uffici a budget',500);}
+ if((+inp.bonusVar||0)>0&&['Regional Manager','Direttore Sviluppo Rete (DS Rete)'].includes(role))addBonus('Bonus variabile mese su mese (da piano: € 500–2.000)',+inp.bonusVar);
+ if(bonuses.length){sep('Bonus obiettivo sbloccati');bonuses.forEach(([l,a])=>add(l,a));if(!isLocal)subGroup('Bonus');}
+ // --- Incasso filiale ---
+ const incPct=role==='Direttore Generale (DG)'?10:role==='Presidente (PRES)'?5:(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)')?(uff>=5?8:5):0;
+ if(incPct){sep('Incasso filiale');add('Incasso filiale '+eur(incasso)+' × '+incPct+'%'+((role.includes('CAF'))?(uff>=5?' (obiettivo uffici raggiunto)':' (obiettivo uffici non raggiunto)'):' (da piano compensi)'),incasso*incPct/100);if(!isLocal)subGroup('Incasso filiale');}
+ if(isLocal)rows.push(['Subtotale Squadra sotto',Math.round(section*100)/100]);
  return {rows,total:Math.round(total*100)/100,cardTot};
 }
 //CALC_END
-function reteInputs(){const v=id=>Number(document.getElementById(id).value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:v('rUfficiObj'),bonusVar:v('rBonusVar')}}
+function reteInputs(){const v=id=>Number(document.getElementById(id).value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:v('rUfficiObj'),bonusVar:v('rBonusVar'),incasso:v('rIncasso')}}
 // Badge a destra: solo obiettivi effettivamente sbloccati, niente popup e niente se non raggiunti.
 let shownBonusKeys=new Set();let shownFlags=new Set();
 function badgeGroup(label){
@@ -571,15 +606,15 @@ function objectiveTargets(role){
  const c=db.commissions[role]||{};const eur=v=>money(Number(v)||0);
  const top=['Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'].includes(role);
  const t={Utility:'', 'Extra Utility':'', Card:''};
- if(role==='Family Advisor'){t.Utility='Obiettivo: 51 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto 51: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Obiettivo: 3 prodotti (bonus € 100) · 5 prodotti bonus € 200 · 10 prodotti bonus € 500.';t.Card='Obiettivo: 15 Card (bonus € 100) · 30 Card bonus € 300.';}
+ if(role==='Family Advisor'){t.Utility='Obiettivo: 51 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto 51: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Da 3 prodotti: € 50 a prodotto + bonus € 100 (5 prodotti bonus € 200 · 10 bonus € 500). Sotto 3 prodotti: € 0.';t.Card='Obiettivo: 15 Card (bonus € 100) · 30 Card bonus € 300.';}
  else if(role==='Local Manager'){t.Utility='Squadra — obiettivo: 101 contratti ufficio → fisso € 900 (201 → € 1.000 · 251+ → € 1.200 e gettone € 5).';t['Extra Utility']='Squadra — obiettivo: 8 prodotti (bonus € 150) · 15 bonus € 300 · 25 bonus € 600. Tariffa a scaglioni da 5 prodotti.';t.Card='Squadra — obiettivo: 50 Card (bonus € 200) · 100 Card bonus € 500.';}
  else if(role==='Regional Manager'){t.Utility='Obiettivo: 1.500 contratti → fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Obiettivo: 5 prodotti, tariffa a scaglioni (€ 5 / € 7,50 / € 10).';t.Card='Obiettivo: 300 Card (bonus € 500) · 500 Card bonus € 1.000.';}
  else if(role==='Dipendente CAF'){t.Card='Obiettivo: 15 Card. Solo reparto Card, nessun fisso.';}
  else if(role==='Direttore Sviluppo Rete (DS Rete)'){t.Utility='Solo Utility luce/gas/telefonia. Obiettivo: 5 uffici a obiettivo (Altri parametri) + bonus variabile mese su mese.';}
  else if(role==='Direttore Commerciale Utility (DC Utility)'){t.Utility='Solo Utility luce/gas/telefonia. Obiettivo uffici: 5-6 bonus € 1.000 · 7-9 bonus € 1.500 · 10-15 bonus € 2.000.';}
  else if(role.includes('Extra Utility')){t['Extra Utility']='Solo Extra Utility. Obiettivo: 6 uffici a budget → tariffa '+eur(c.euObj??c.eu)+' e bonus € 500 (7-9 bonus € 800 · 10+ bonus € 1.500).';}
- else if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){t.Card='Solo Card. Obiettivo uffici: 5 bonus € 500 · 7-9 bonus € 800 · 10 bonus € 1.200.';}
- else if(top){t.Utility='Su tutto. Obiettivo: 5 uffici a obiettivo (Altri parametri).';t['Extra Utility']=t.Utility;t.Card=t.Utility;}
+ else if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){t.Card='Solo Card: '+eur(c.cardSilver)+' a Card. Obiettivo uffici: 5 bonus € 500 · 7-9 bonus € 800 · 10 bonus € 1.200. Incasso filiale: 5% senza obiettivo, 8% con obiettivo (Altri parametri).';}
+ else if(top){t.Utility='Su tutto: Utility '+eur(c.utility)+' a gettone, Card '+eur(c.cardSilver)+' a Card. Obiettivo: 5 uffici a obiettivo (Altri parametri).';t['Extra Utility']=role==='Direttore Vendite (DV)'?'Extra Utility: tariffa non prevista nel piano DV (0, modificabile in tabella provvigioni).':'Extra Utility '+eur(c.eu)+' a prodotto.';t.Card=t.Utility;}
  return t;
 }
 function objectiveFlags(role,inp,r){
@@ -701,66 +736,113 @@ function renderDeptHours(){
  document.getElementById('hoursTotalPill').textContent=tot.toLocaleString('it-IT')+' h nel mese';
  el.innerHTML=!id?'Seleziona il nome per vedere le ore.':rows.length?rows.map(x=>esc(x.date)+' · '+esc(x.hours)+' h').join('<br>'):'Nessuna ora registrata nel mese.';
 }
-// Anagrafiche consulenti/manager note: aggiunte una volta sola, mai sovrascritte né cancellate.
+//SEED_START
+// Uffici AILCAF noti (mappatura rete + elenco sedi): cellulare/email della sede, non personali.
+const OFFICES=[
+ {name:'Direzione / Rete nazionale',address:'',phone:'',email:''},
+ {name:'Roma Tiburtina',address:'Via Tiburtina 1227, 00131 Roma',phone:'',email:''},
+ {name:'Roma2 Morena',address:'Via Monasterace 1, 00118 Roma',phone:'',email:''},
+ {name:'Roma3',address:'',phone:'',email:''},
+ {name:'Palestrina',address:'Corso Pierluigi 91, 00036 Palestrina (RM)',phone:'3757953639',email:'palestrina@ailcaf.ai'},
+ {name:'Narni',address:'Via Tuderte 36, 05035 Narni (TR)',phone:'3757953640',email:'narni@ailcaf.ai'},
+ {name:'Viterbo',address:'Via Cavour 55, 01100 Viterbo',phone:'3757953913',email:'viterbo@ailcaf.ai'},
+ {name:'Cinisello / Milano1',address:'Via Montesanto 86, 20092 Cinisello',phone:'3757953638',email:'milano1@ailcaf.ai'},
+ {name:'Curno / Bergamo',address:'Via Lecco 79C, 24035 Curno',phone:'3757953934',email:'bergamo@ailcaf.ai'},
+ {name:'Brindisi',address:'Via Orazio Flacco 14, 72100 Brindisi',phone:'3757954682',email:'brindisi@ailcaf.ai'},
+ {name:'Bari',address:'Via Francesco Lattanzio 113, 70126 Bari',phone:'3757955197',email:'bari@ailcaf.ai'},
+ {name:'Pulsano',address:'Via Vittorio Veneto 55, 74026 Pulsano (TA)',phone:'3757953607',email:'pulsano@ailcaf.ai'},
+ {name:'Grottaglie',address:'Via Santa Maria in Campitelli 7, 74023 Grottaglie (TA)',phone:'3757953630',email:'grottaglie@ailcaf.ai'},
+ {name:'Giugliano',address:'80014 Giugliano in Campania',phone:'3757953628',email:'giugliano@ailcaf.ai'},
+ {name:'Lecce',address:'',phone:'',email:''},
+ {name:'Corigliano',address:'Via Eritrea 8, 87064 Corigliano Rossano',phone:'',email:'corigliano@ailcaf.ai'}
+];
+const OFFICE_ALIASES={'Cinisello':'Cinisello / Milano1','Milano1':'Cinisello / Milano1','Curno':'Curno / Bergamo','Bergamo':'Curno / Bergamo','Morena':'Roma2 Morena','Roma 2 Morena':'Roma2 Morena'};
+function officeByName(name){const n=OFFICE_ALIASES[name]||name;return OFFICES.find(o=>o.name===n)||null}
+function officeContactsFor(e){const o=officeByName(e.office||'');return{phone:e.officePhone||(o?o.phone:''),email:e.officeEmail||(o?o.email:''),address:e.officeAddress||(o?o.address:'')}}
+function ensureOfficeOption(name){const sel=document.getElementById('eOffice');if(!sel||!name)return;if(![...sel.options].some(o=>o.value===name)){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.appendChild(opt)}}
+function fillOfficeContacts(force){const sel=document.getElementById('eOffice');if(!sel)return;const o=officeByName(sel.value);const ph=document.getElementById('eOfficePhone'),em=document.getElementById('eOfficeEmail'),ad=document.getElementById('eOfficeAddress');if(!ph)return;if(force||!ph.value)ph.value=o?o.phone:'';if(force||!em.value)em.value=o?o.email:'';ad.value=o?o.address:''}
+// Anagrafiche note: [nome,cognome,ruolo,ufficio di competenza,email,cellulare,note]
+// Email/cellulare personali solo se noti: gli altri restano vuoti e modificabili, mai inventati.
 const SEED_PEOPLE=[
- ['Enzo','Campagnuolo','Presidente (PRES)','',''],
- ['Mirko','Chiaravalloti','Direttore Generale (DG)','','m.chiaravalloti@ailcaf.ai'],
- ['Stefano','Girini','Direttore Vendite (DV)','','direttorevenditesg@gmail.com'],
- ['Damiano','Pichezzi','Direttore Commerciale CAF (DC CAF)','Roma Tiburtina','d.pichezzi@ailcaf.ai'],
- ['Nicolò','Lamberti','Direttore Commerciale Extra Utility (DC Extra Utility)','',''],
- ['Emanuele','Colaiacomo','Direttore Sviluppo Extra Utility (DS Extra Utility)','',''],
- ['Roberto','Partoini','Direttore Commerciale Utility (DC Utility)','',''],
- ['Carmela','Pizza','Direttore Sviluppo CAF (DS CAF)','','c.pizza@ailcaf.ai'],
- ['Matteo','Cinti','Direttore Sviluppo Rete (DS Rete)','',''],
- ['Samuele','Galasso','Local Manager','Cinisello',''],
- ['Ilenia','Benatti','Local Manager','Curno',''],
- ['Damiano','Danieli','Local Manager','Palestrina',''],
- ['Andreas','Patrascu','Local Manager','Narni',''],
- ['Letizia','Terzoli','Local Manager','Viterbo',''],
- ['Simone','Baia','Local Manager','Roma2 Morena',''],
- ['Alessandro','Galloni','Regional Manager','Roma Tiburtina',''],
- ['Mirko','Mazzoni','Local Manager','Roma Tiburtina',''],
- ['Cloe','Caporello','Local Manager','',''],
- ['Davide','Iannotta','Local Manager','Brindisi',''],
- ['Angee','Novoa','Local Manager','Bari',''],
- ['Pasquale','Cucinelli','Local Manager','Pulsano',''],
- ['Patrizia','Bertone','Local Manager','Grottaglie',''],
- ['Giuseppe','Ciampi','Local Manager','Lecce',''],
- ['Salvatore','Esposito','Local Manager','Giugliano',''],
- ['Francesco','Calabro','Local Manager','Corigliano',''],
- ['Oscar','Iordache','Family Advisor','Curno','Responsabile: Ilenia Benatti'],
- ['Sabrina','Nejmi','Family Advisor','Curno','Responsabile: Ilenia Benatti'],
- ['Angela','Muscio','Family Advisor','Curno','Responsabile: Ilenia Benatti'],
- ['Claudio','Cappelli','Family Advisor','Viterbo','Responsabile: Letizia Terzoli'],
- ['Marco','Rinaldi','Family Advisor','Roma Tiburtina','Responsabile: Alessandro Galloni'],
- ['Gaetano','Ricci','Family Advisor','Roma Tiburtina','Responsabile: Alessandro Galloni'],
- ['Carola','Ortenzi','Family Advisor','Roma Tiburtina','Responsabile: Alessandro Galloni'],
- ['Elisa','Gandolfo','Family Advisor','Palestrina','Responsabile: Damiano Danieli'],
- ['Michael','Corrente','Family Advisor','Palestrina','Responsabile: Damiano Danieli'],
- ['Cristian','Baia','Family Advisor','Roma2 Morena','Responsabile: Simone Baia'],
- ['Matteo','Ferrara','Family Advisor','Lecce','Responsabile: Giuseppe Ciampi'],
- ['Graziana','Linoci','Family Advisor','Pulsano','Responsabile: Pasquale Cucinelli'],
- ['Angelo','Palumbo','Family Advisor','Pulsano','Responsabile: Graziana Linoci'],
- ['Gaia','Loforese','Family Advisor','Pulsano','Responsabile: Graziana Linoci'],
- ['Anna','Ferraro','Family Advisor','Giugliano','Responsabile: Salvatore Esposito']
+ ['Enzo','Campagnuolo','Presidente (PRES)','Direzione / Rete nazionale','','',''],
+ ['Mirko','Chiaravalloti','Direttore Generale (DG)','Direzione / Rete nazionale','m.chiaravalloti@ailcaf.ai','3349708042',''],
+ ['Stefano','Girini','Direttore Vendite (DV)','Direzione / Rete nazionale','direttorevenditesg@gmail.com','',''],
+ ['Damiano','Pichezzi','Direttore Commerciale CAF (DC CAF)','Roma Tiburtina','d.pichezzi@ailcaf.ai','3349208042',''],
+ ['Nicolò','Lamberti','Direttore Commerciale Extra Utility (DC Extra Utility)','Direzione / Rete nazionale','','',''],
+ ['Emanuele','Colaiacomo','Direttore Sviluppo Extra Utility (DS Extra Utility)','Direzione / Rete nazionale','','',''],
+ ['Roberto','Partoini','Direttore Commerciale Utility (DC Utility)','Direzione / Rete nazionale','','',''],
+ ['Carmela','Pizza','Direttore Sviluppo CAF (DS CAF)','Direzione / Rete nazionale','c.pizza@ailcaf.ai','',''],
+ ['Matteo','Cinti','Direttore Sviluppo Rete (DS Rete)','Direzione / Rete nazionale','','',''],
+ ['Samuele','Galasso','Local Manager','Cinisello / Milano1','','',''],
+ ['Ilenia','Benatti','Local Manager','Curno / Bergamo','','',''],
+ ['Damiano','Danieli','Local Manager','Palestrina','','',''],
+ ['Andreas','Patrascu','Local Manager','Narni','','',''],
+ ['Letizia','Terzoli','Local Manager','Viterbo','','',''],
+ ['Simone','Baia','Local Manager','Roma2 Morena','','',''],
+ ['Alessandro','Galloni','Local Manager','Roma Tiburtina','','',''],
+ ['Mirko','Mazzoni','Local Manager','Roma Tiburtina','','',''],
+ ['Cloe','Caporello','Local Manager','','','','Ufficio da assegnare'],
+ ['Davide','Iannotta','Local Manager','Brindisi','','',''],
+ ['Angee','Novoa','Local Manager','Bari','','',''],
+ ['Pasquale','Cucinelli','Local Manager','Pulsano','','',''],
+ ['Patrizia','Bertone','Local Manager','Grottaglie','','',''],
+ ['Giuseppe','Ciampi','Local Manager','Lecce','','',''],
+ ['Salvatore','Esposito','Local Manager','Giugliano','','',''],
+ ['Francesco','Calabro','Local Manager','Corigliano','','',''],
+ ['Oscar','Iordache','Family Advisor','Curno / Bergamo','','','Responsabile: Ilenia Benatti'],
+ ['Sabrina','Nejmi','Family Advisor','Curno / Bergamo','','','Responsabile: Ilenia Benatti'],
+ ['Angela','Muscio','Family Advisor','Curno / Bergamo','','','Responsabile: Ilenia Benatti'],
+ ['Claudio','Cappelli','Family Advisor','Viterbo','','','Responsabile: Letizia Terzoli'],
+ ['Marco','Rinaldi','Family Advisor','Roma Tiburtina','','','Responsabile: Alessandro Galloni'],
+ ['Gaetano','Ricci','Family Advisor','Roma Tiburtina','','','Responsabile: Alessandro Galloni'],
+ ['Carola','Ortenzi','Family Advisor','Roma Tiburtina','','','Responsabile: Alessandro Galloni'],
+ ['Elisa','Gandolfo','Family Advisor','Palestrina','','','Responsabile: Damiano Danieli'],
+ ['Michael','Corrente','Family Advisor','Palestrina','','','Responsabile: Damiano Danieli'],
+ ['Cristian','Baia','Family Advisor','Roma2 Morena','','','Responsabile: Simone Baia'],
+ ['Matteo','Ferrara','Family Advisor','Lecce','','','Responsabile: Giuseppe Ciampi'],
+ ['Graziana','Linoci','Family Advisor','Pulsano','','','Responsabile: Pasquale Cucinelli'],
+ ['Angelo','Palumbo','Family Advisor','Pulsano','','','Responsabile: Graziana Linoci'],
+ ['Gaia','Loforese','Family Advisor','Pulsano','','','Responsabile: Graziana Linoci'],
+ ['Anna','Ferraro','Family Advisor','Giugliano','','','Responsabile: Salvatore Esposito']
 ];
 function seedUuid(str){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+str.charCodeAt(i),0x85ebca6b)>>>0}const x=(n,l)=>n.toString(16).padStart(l,'0').slice(-l);return x(h1,8)+'-'+x(h2,4)+'-4'+x(h1^h2,3)+'-a'+x(h2^0x9e37,3)+'-'+x(h1,8)+x(h2,4)}
 function ensureSeedEmployees(){
- if(localStorage.getItem('ailcaf_hr_seed_v2'))return 0;
+ if(localStorage.getItem('ailcaf_hr_seed_v3'))return 0;
  let changed=0;
  const aliases={'Enzo|':'Enzo|Campagnuolo','Stefano|':'Stefano|Girini','Carmen|Pizza':'Carmela|Pizza','Direttore Extra Utility':'Direttore Commerciale Extra Utility (DC Extra Utility)'};
- db.employees.forEach(e=>{const k=(e.name||'')+'|'+(e.surname||'');if(aliases[k]){const [n,sn]=aliases[k].split('|');e.name=n;e.surname=sn;changed++}if(aliases[e.role]){e.role=aliases[e.role];changed++}});
- SEED_PEOPLE.forEach(([name,surname,role,office,extra])=>{
+ db.employees.forEach(e=>{const k=(e.name||'')+'|'+(e.surname||'');if(aliases[k]){const [n,sn]=aliases[k].split('|');e.name=n;e.surname=sn;changed++}if(aliases[e.role]){e.role=aliases[e.role];changed++}if(OFFICE_ALIASES[e.office]){e.office=OFFICE_ALIASES[e.office];changed++}});
+ SEED_PEOPLE.forEach(([name,surname,role,office,email,phone,notes])=>{
+  const o=officeByName(office);
   const found=db.employees.find(e=>(e.name||'').toLowerCase()===name.toLowerCase()&&(e.surname||'').toLowerCase()===surname.toLowerCase());
-  if(found){if(found.role!==role){found.role=role;changed++}if(found.area!=='Rete Vendita'&&role!=='Dipendente CAF'){found.area='Rete Vendita';changed++}return}
-  const email=extra.includes('@')?extra:'';
-  db.employees.push({id:seedUuid(name+'|'+surname+'|'+role),name,surname,tax:'',email,phone:'',address:'',civic:'',cap:'',city:'',province:'',office,area:'Rete Vendita',role,access:'Dipendente',start:'',contractType:'',durationType:'Indeterminato',months:null,end:'',level:'',ral:'',hours:'',status:'Attivo',notes:email?'':extra});
+  if(found){
+   if(found.role!==role){found.role=role;changed++}
+   if(found.area!=='Rete Vendita'&&role!=='Dipendente CAF'){found.area='Rete Vendita';changed++}
+   // Riempie solo i campi vuoti: mai sovrascrivere modifiche già fatte a mano.
+   if(!found.office&&office){found.office=office;changed++}
+   if(!found.email&&email){found.email=email;changed++}
+   if(!found.phone&&phone){found.phone=phone;changed++}
+   if(!found.notes&&notes){found.notes=notes;changed++}
+   if(o&&found.office===office){
+    if(!found.officePhone&&o.phone){found.officePhone=o.phone;changed++}
+    if(!found.officeEmail&&o.email){found.officeEmail=o.email;changed++}
+    if(!found.officeAddress&&o.address){found.officeAddress=o.address;changed++}
+   }
+   return;
+  }
+  db.employees.push({id:seedUuid(name+'|'+surname+'|'+role),name,surname,tax:'',email,phone,address:'',civic:'',cap:'',city:'',province:'',office,officePhone:o?o.phone:'',officeEmail:o?o.email:'',officeAddress:o?o.address:'',area:'Rete Vendita',role,access:'Dipendente',start:'',contractType:'',durationType:'Indeterminato',months:null,end:'',level:'',ral:'',hours:'',status:'Attivo',notes});
   changed++;
  });
+ // Contatti ufficio anche per anagrafiche già presenti non in elenco seed.
+ db.employees.forEach(e=>{const o=officeByName(e.office||'');if(!o)return;
+  if(!e.officePhone&&o.phone){e.officePhone=o.phone;changed++}
+  if(!e.officeEmail&&o.email){e.officeEmail=o.email;changed++}
+  if(!e.officeAddress&&o.address){e.officeAddress=o.address;changed++}});
+ localStorage.setItem('ailcaf_hr_seed_v3','1');
  localStorage.setItem('ailcaf_hr_seed_v2','1');
  if(changed)localStorage.setItem(KEY,JSON.stringify(db));
  return changed;
 }
+//SEED_END
 
 
 function renderHoursDashboard(){
@@ -809,7 +891,7 @@ function exportAllData(){
  employees.forEach((e,idx)=>{
   const ec=contracts.filter(c=>c.employee===e.id),el=leaves.filter(l=>l.employee===e.id),ea=attendance.filter(x=>x.employee===e.id),ed=documents.filter(x=>x.employee===e.id);
   const ral=Number(e.ral)||Number(ec[0]?.ral)||0,gross=ral||0,empContrib=gross*empRate/100,tax=Math.max(0,gross-empContrib)*taxRate/100,local=Math.max(0,gross-empContrib)*localRate/100,net=gross-empContrib-tax-local,employer=gross*employerRate/100,inail=gross*inailRate/100,tfr=gross*tfrRate/100,cost=gross+employer+inail+tfr;
-  const rows=[['SCHEDA PERSONALE E RIEPILOGO HR',''],['Nome e cognome',(e.name||'')+' '+(e.surname||'')],['Codice fiscale',e.tax||''],['Email',e.email||''],['Telefono',e.phone||''],['Indirizzo',[e.address,e.civic,e.cap,e.city,e.province].filter(Boolean).join(', ')],['Sede',e.office||''],['Area',e.area||''],['Ruolo',e.role||''],['Profilo accesso',e.access||''],['Stato',e.status||''],['Data inizio rapporto',e.start||''],['Tipologia contratto',e.contractType||ec[0]?.type||''],['Durata contratto',e.durationType||ec[0]?.durationType||''],['Durata mesi',e.months||ec[0]?.months||''],['Data fine',e.end||ec[0]?.end||''],['CCNL / Inquadramento',e.level||ec[0]?.level||''],['RAL (€)',ral||''],['Ore settimanali',e.hours||ec[0]?.hours||''],['SIMULAZIONE STIPENDIO (stima su RAL annua)',''],['Mensilità annue',months],['Lordo annuo (€)',moneyExcel(gross)],['Contributi dipendente (€)',moneyExcel(empContrib)],['IRPEF stimata (€)',moneyExcel(tax)],['Addizionali stimate (€)',moneyExcel(local)],['Netto annuo stimato (€)',moneyExcel(net)],['Netto mensile medio (€)',moneyExcel(net/months)],['Contributi azienda (€)',moneyExcel(employer)],['INAIL stimato (€)',moneyExcel(inail)],['TFR stimato (€)',moneyExcel(tfr)],['Costo aziendale annuo (€)',moneyExcel(cost)],['Costo aziendale mensile medio (€)',moneyExcel(cost/12)],['PRESENZE / ORE LAVORATE',''],['Data','Ore lavorate','Note'],...ea.map(x=>[x.date||'',Number(x.hours)||0,x.notes||'']),['FERIE, PERMESSI E ASSENZE',''],['Tipo','Dal','Al','Quantità','Stato','Note'],...el.map(x=>[x.type||'',x.from||'',x.to||'',x.quantity||'',x.status||'',x.notes||'']),['DOCUMENTI ASSOCIATI',''],['Tipo','Nome documento','Data','Note'],...ed.map(x=>[x.type||'',x.name||'',x.date||'',x.notes||''])];
+  const rows=[['SCHEDA PERSONALE E RIEPILOGO HR',''],['Nome e cognome',(e.name||'')+' '+(e.surname||'')],['Codice fiscale',e.tax||''],['Email',e.email||''],['Cellulare',e.phone||''],['Indirizzo',[e.address,e.civic,e.cap,e.city,e.province].filter(Boolean).join(', ')],['Ufficio di competenza',e.office||''],['Cellulare ufficio',officeContactsFor(e).phone],['Email ufficio',officeContactsFor(e).email],['Indirizzo ufficio',officeContactsFor(e).address],['Area',e.area||''],['Ruolo',e.role||''],['Profilo accesso',e.access||''],['Stato',e.status||''],['Data inizio rapporto',e.start||''],['Tipologia contratto',e.contractType||ec[0]?.type||''],['Durata contratto',e.durationType||ec[0]?.durationType||''],['Durata mesi',e.months||ec[0]?.months||''],['Data fine',e.end||ec[0]?.end||''],['CCNL / Inquadramento',e.level||ec[0]?.level||''],['RAL (€)',ral||''],['Ore settimanali',e.hours||ec[0]?.hours||''],['SIMULAZIONE STIPENDIO (stima su RAL annua)',''],['Mensilità annue',months],['Lordo annuo (€)',moneyExcel(gross)],['Contributi dipendente (€)',moneyExcel(empContrib)],['IRPEF stimata (€)',moneyExcel(tax)],['Addizionali stimate (€)',moneyExcel(local)],['Netto annuo stimato (€)',moneyExcel(net)],['Netto mensile medio (€)',moneyExcel(net/months)],['Contributi azienda (€)',moneyExcel(employer)],['INAIL stimato (€)',moneyExcel(inail)],['TFR stimato (€)',moneyExcel(tfr)],['Costo aziendale annuo (€)',moneyExcel(cost)],['Costo aziendale mensile medio (€)',moneyExcel(cost/12)],['PRESENZE / ORE LAVORATE',''],['Data','Ore lavorate','Note'],...ea.map(x=>[x.date||'',Number(x.hours)||0,x.notes||'']),['FERIE, PERMESSI E ASSENZE',''],['Tipo','Dal','Al','Quantità','Stato','Note'],...el.map(x=>[x.type||'',x.from||'',x.to||'',x.quantity||'',x.status||'',x.notes||'']),['DOCUMENTI ASSOCIATI',''],['Tipo','Nome documento','Data','Note'],...ed.map(x=>[x.type||'',x.name||'',x.date||'',x.notes||''])];
   const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:30},{wch:18},{wch:20},{wch:18},{wch:38}];XLSX.utils.book_append_sheet(wb,ws,safeSheet((e.surname||'')+' '+(e.name||''),idx+1));
  });
  const periodLabel=range.mode==='all'?'Tutto il periodo':range.mode==='month'?'Mese corrente':range.mode==='quarter'?'Ultimi 3 mesi':range.mode==='year'?'Anno corrente':document.getElementById('exportFrom').value+'_'+document.getElementById('exportTo').value;
@@ -822,7 +904,7 @@ function exportBackupJSON(){
 }
 function downloadEmployeeTemplate(){
  if(!window.XLSX){alert('Libreria Excel non caricata. Ricarica la pagina e riprova.');return}
- const headers=['Nome','Cognome','Codice fiscale','Email','Telefono','Indirizzo','Civico','CAP','Città','Provincia','Sede','Area aziendale','Ruolo aziendale','Profilo accesso','Data inizio','Tipologia ctr','Durata ctr','Durata mesi','CCNL / Inquadramento','RAL','Ore settimanali','Stato','Note'];
+ const headers=['Nome','Cognome','Codice fiscale','Email','Cellulare','Indirizzo','Civico','CAP','Città','Provincia','Ufficio di competenza','Cellulare ufficio','Email ufficio','Area aziendale','Ruolo aziendale','Profilo accesso','Data inizio','Tipologia ctr','Durata ctr','Durata mesi','CCNL / Inquadramento','RAL','Ore settimanali','Stato','Note'];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([headers]),'Dipendenti');XLSX.writeFile(wb,'AILCAF_Modello_Importazione_Dipendenti.xlsx');
 }
 async function importEmployeesMassive(event){
@@ -843,7 +925,7 @@ async function importEmployeesMassive(event){
    if((tax&&db.employees.some(e=>(e.tax||'').toLowerCase()===tax.toLowerCase()))||(email&&db.employees.some(e=>(e.email||'').toLowerCase()===email.toLowerCase()))){skipped++;return}
    const duration=get('Durata ctr')||'Indeterminato',months=Number(get('Durata mesi'))||null;
    if(duration==='Determinato'&&(!months||months<1)){invalid++;return}
-   db.employees.push({id:crypto.randomUUID(),name,surname,tax,email,phone:get('Telefono'),address:get('Indirizzo'),civic:get('Civico'),cap:get('CAP'),city:get('Città'),province:get('Provincia'),office:get('Sede'),area:get('Area aziendale')||'Rete',role:get('Ruolo aziendale'),access:get('Profilo accesso')||'Dipendente',start:get('Data inizio'),contractType:get('Tipologia ctr'),durationType:duration,months:duration==='Determinato'?months:null,end:'',level:get('CCNL / Inquadramento'),ral:get('RAL'),hours:get('Ore settimanali'),status:get('Stato')||'Attivo',notes:get('Note')});
+   db.employees.push({id:crypto.randomUUID(),name,surname,tax,email,phone:get('Cellulare','Telefono'),address:get('Indirizzo'),civic:get('Civico'),cap:get('CAP'),city:get('Città'),province:get('Provincia'),office:OFFICE_ALIASES[get('Ufficio di competenza','Sede')]||get('Ufficio di competenza','Sede'),officePhone:get('Cellulare ufficio'),officeEmail:get('Email ufficio'),officeAddress:(officeByName(get('Ufficio di competenza','Sede'))||{}).address||'',area:get('Area aziendale')||'Rete',role:get('Ruolo aziendale'),access:get('Profilo accesso')||'Dipendente',start:get('Data inizio'),contractType:get('Tipologia ctr'),durationType:duration,months:duration==='Determinato'?months:null,end:'',level:get('CCNL / Inquadramento'),ral:get('RAL'),hours:get('Ore settimanali'),status:get('Stato')||'Attivo',notes:get('Note')});
    added++;
   });
   localStorage.setItem(KEY,JSON.stringify(db));renderAll();out.textContent='Importazione completata: '+added+' aggiunti, '+skipped+' duplicati saltati, '+invalid+' righe non valide.';
@@ -915,7 +997,7 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
    if(!profile.employee_id){await api.auth.signOut();showError("Account non associato a una scheda dipendente.");return false;}
    const {data:ownEmployee,error:ownError}=await api.from("employees").select("*").eq("id",profile.employee_id).maybeSingle();
    if(ownError||!ownEmployee){await api.auth.signOut();showError("Non è stato possibile caricare la tua anagrafica.");return false;}
-   db.employees=[{id:ownEmployee.id,name:ownEmployee.first_name||"",surname:ownEmployee.last_name||"",tax:ownEmployee.tax_code||"",email:ownEmployee.email||"",phone:ownEmployee.phone||"",office:ownEmployee.site||"",start:ownEmployee.hire_date||"",role:ownEmployee.job_title||"",area:ownEmployee.area||"",contractType:ownEmployee.contract_type||"",ral:"",status:ownEmployee.employment_status||"",address:ownEmployee.address||"",civic:ownEmployee.civic||"",cap:ownEmployee.postal_code||"",city:ownEmployee.city||"",province:ownEmployee.province||"",access:"Dipendente",durationType:ownEmployee.duration_type||"",months:ownEmployee.duration_months||null,end:ownEmployee.contract_end_date||"",hours:ownEmployee.weekly_hours||"",notes:""}];
+   db.employees=[{id:ownEmployee.id,name:ownEmployee.first_name||"",surname:ownEmployee.last_name||"",tax:ownEmployee.tax_code||"",email:ownEmployee.email||"",phone:ownEmployee.phone||"",office:ownEmployee.site||"",officePhone:ownEmployee.office_phone||"",officeEmail:ownEmployee.office_email||"",officeAddress:(officeByName(ownEmployee.site||"")||{}).address||"",start:ownEmployee.hire_date||"",role:ownEmployee.job_title||"",area:ownEmployee.area||"",contractType:ownEmployee.contract_type||"",ral:"",status:ownEmployee.employment_status||"",address:ownEmployee.address||"",civic:ownEmployee.civic||"",cap:ownEmployee.postal_code||"",city:ownEmployee.city||"",province:ownEmployee.province||"",access:"Dipendente",durationType:ownEmployee.duration_type||"",months:ownEmployee.duration_months||null,end:ownEmployee.contract_end_date||"",hours:ownEmployee.weekly_hours||"",notes:""}];
    db.leaves=[];localStorage.setItem(KEY,JSON.stringify(db));
    document.querySelectorAll("nav button").forEach(b=>b.style.display=b.dataset.view==="personal"?"":"none");
    document.querySelectorAll("section.view").forEach(v=>v.style.display=v.id==="personal"?"":"none");
@@ -924,12 +1006,12 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
    const panel=personalSelect.closest(".panel");if(panel)panel.style.display="none";
    document.querySelectorAll("#personalContent .personal-card").forEach(x=>x.remove());
    document.querySelector("#personal .sub").textContent="La tua area personale";
-   document.querySelector("#personalContent").innerHTML='<div class="personal-card"><h3>'+esc(ownEmployee.first_name||"")+' '+esc(ownEmployee.last_name||"")+'</h3><p class="note">'+esc(ownEmployee.job_title||"")+' · '+esc(ownEmployee.site||"")+'</p><p><b>E-mail:</b> '+esc(ownEmployee.email||"")+'</p><p><b>Area:</b> '+esc(ownEmployee.area||"")+'</p><p><b>Contratto:</b> '+esc(ownEmployee.contract_type||"Non indicato")+' · <b>Stato:</b> '+esc(ownEmployee.employment_status||"")+'</p></div><div class="personal-card"><h3>Richieste ferie e permessi</h3><p class="note">La gestione delle richieste sarà attivata quando verrà completata la sincronizzazione sicura delle richieste HR.</p></div>';
+   document.querySelector("#personalContent").innerHTML='<div class="personal-card"><h3>'+esc(ownEmployee.first_name||"")+' '+esc(ownEmployee.last_name||"")+'</h3><p class="note">'+esc(ownEmployee.job_title||"")+' · '+esc(ownEmployee.site||"")+'</p><p><b>E-mail:</b> '+esc(ownEmployee.email||"")+'</p><p><b>Cellulare:</b> '+esc(ownEmployee.phone||"")+'</p><p><b>Ufficio di competenza:</b> '+esc(ownEmployee.site||"")+'</p><p><b>Contatti ufficio:</b> '+esc([ownEmployee.office_phone||(officeByName(ownEmployee.site||"")||{}).phone,ownEmployee.office_email||(officeByName(ownEmployee.site||"")||{}).email].filter(Boolean).join(' · '))+'</p><p><b>Area:</b> '+esc(ownEmployee.area||"")+'</p><p><b>Contratto:</b> '+esc(ownEmployee.contract_type||"Non indicato")+' · <b>Stato:</b> '+esc(ownEmployee.employment_status||"")+'</p></div><div class="personal-card"><h3>Richieste ferie e permessi</h3><p class="note">La gestione delle richieste sarà attivata quando verrà completata la sincronizzazione sicura delle richieste HR.</p></div>';
   }
   // Sincronizzazione iniziale anagrafica: il browser viene migrato solo se il database è vuoto.
   const employeeMapToDb=e=>({
    id:e.id,first_name:e.name||"",last_name:e.surname||"",tax_code:e.tax||null,phone:e.phone||null,email:e.email||null,
-   site:e.office||null,hire_date:e.start||null,job_title:e.role||null,area:(["Centralino e Backoffice","call_center"].includes(e.area)?"call_center":"rete_caf"),contract_type:e.contractType||null,
+   site:e.office||null,office_phone:e.officePhone||null,office_email:e.officeEmail||null,hire_date:e.start||null,job_title:e.role||null,area:(["Centralino e Backoffice","call_center"].includes(e.area)?"call_center":"rete_caf"),contract_type:e.contractType||null,
    ral:e.ral!==""&&e.ral!=null?Number(e.ral):null,employment_status:({"Attivo":"attivo","In prova":"in_prova","Sospeso":"sospeso","Cessato":"cessato","attivo":"attivo","in_prova":"in_prova","sospeso":"sospeso","cessato":"cessato"}[e.status]||"attivo"),address:[e.address,e.civic,e.postalCode||e.cap,e.city,e.province].filter(Boolean).join(", ")||null,
    civic:e.civic||null,postal_code:e.cap||null,city:e.city||null,province:e.province||null,access_profile:e.access||null,
    duration_type:e.durationType||null,duration_months:e.months?Number(e.months):null,contract_end_date:e.end||null,
@@ -937,7 +1019,7 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
   });
   const employeeMapFromDb=e=>({
    id:e.id,name:e.first_name||"",surname:e.last_name||"",tax:e.tax_code||"",email:e.email||"",phone:e.phone||"",
-   office:e.site||"",start:e.hire_date||"",role:e.job_title||"",area:e.area==="call_center"?"Centralino e Backoffice":"Rete",contractType:e.contract_type||"",
+   office:e.site||"",officePhone:e.office_phone||"",officeEmail:e.office_email||"",officeAddress:(officeByName(e.site||"")||{}).address||"",start:e.hire_date||"",role:e.job_title||"",area:e.area==="call_center"?"Centralino e Backoffice":"Rete",contractType:e.contract_type||"",
    ral:e.ral==null?"":String(e.ral),status:({"attivo":"Attivo","in_prova":"In prova","sospeso":"Sospeso","cessato":"Cessato"}[e.employment_status]||"Attivo"),address:e.address||"",civic:e.civic||"",
    cap:e.postal_code||"",city:e.city||"",province:e.province||"",access:e.access_profile||"Dipendente",
    durationType:e.duration_type||"Indeterminato",months:e.duration_months||null,end:e.contract_end_date||"",
@@ -954,14 +1036,22 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
    if(!window.ailcafSupabaseReady)return;
    if(!Array.isArray(db.employees)||!db.employees.length)return;
    const rows=db.employees.map(employeeMapToDb);
-   const {error}=await api.from("employees").upsert(rows,{onConflict:"id"});
+   let {error}=await api.from("employees").upsert(rows,{onConflict:"id"});
+   if(error&&/office_phone|office_email/.test(error.message||'')){
+    const stripped=rows.map(r=>{const x={...r};delete x.office_phone;delete x.office_email;return x});
+    ({error}=await api.from("employees").upsert(stripped,{onConflict:"id"}));
+   }
    if(error)throw error;
   };
   const {data:remoteEmployees,error:loadError}=await api.from("employees").select("*").order("created_at",{ascending:true});
   if(loadError)throw loadError;
   if((remoteEmployees||[]).length===0 && (db.employees||[]).length){
    const rows=db.employees.map(employeeMapToDb);
-   const {error}=await api.from("employees").upsert(rows,{onConflict:"id"});
+   let {error}=await api.from("employees").upsert(rows,{onConflict:"id"});
+   if(error&&/office_phone|office_email/.test(error.message||'')){
+    const stripped=rows.map(r=>{const x={...r};delete x.office_phone;delete x.office_email;return x});
+    ({error}=await api.from("employees").upsert(stripped,{onConflict:"id"}));
+   }
    if(error)throw error;
   }else if((remoteEmployees||[]).length){
    db.employees=remoteEmployees.map(employeeMapFromDb);
@@ -1051,7 +1141,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-tutti-ruoli-local-personale-squadra"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "anagrafiche-contatti-proviggioni-mobile"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
