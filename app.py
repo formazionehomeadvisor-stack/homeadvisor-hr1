@@ -1153,7 +1153,8 @@ function renderPersonalDashboard(el){
   +'<p class="note">'+esc(s.employee.role)+(s.employee.office?' · '+esc(s.employee.office):'')+'</p>';
  if(s.view!=='entry'){
   el.innerHTML=head
-   +'<button class="btn orange simula-estratto" onclick="personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button>'
+   +'<div class="dash-actions"><button class="btn orange" onclick="personalSession.entryMode=\'simula\';personalSession.simEntry=null;personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button>'
+   +'<button class="btn orange" onclick="personalSession.entryMode=\'registra\';personalSession.simEntry=null;personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Registra giornata</button></div>'
    +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.objEditing=false;personalSession.date=this.value===\''+today.slice(0,7)+'\'?\''+today+'\':this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
    +'<p class="note" id="pdStatus"></p>'
    +objectiveGroupsHtml()
@@ -1161,7 +1162,7 @@ function renderPersonalDashboard(el){
    +'<div id="pdSummary"></div></div>';
   renderPersonalSummary();return;
  }
- const entry=(s.production||{})[date]||{};
+ const entry=(s.entryMode==='simula'&&s.simEntry&&s.simDate===date)?s.simEntry:((s.production||{})[date]||{});
  const fields=prodFieldsForRole(s.employee.role);
  const obj=personalObjectives(s.employee.role,month);
  const role=s.employee.role;
@@ -1195,27 +1196,31 @@ function renderPersonalDashboard(el){
   if(!isObj&&hasVar)rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
   boxes.push(box('Rete',rows));
  }
- const boxesHtml='<h4 style="margin:14px 0 2px">'+(isObj?'🎯 Obiettivi del mese — personali e di squadra':'Simula estratto · dettaglio caricato giornaliero')+'</h4>'+(isObj?'<p class="note">Campi vuoti: li scegli tu per questo mese. Salva e la dashboard si aggiorna.</p>':'')+boxes.join('');
+ const isSim=s.entryMode==='simula';
+ const boxesHtml='<h4 style="margin:14px 0 2px">'+(isSim?'Simula estratto · simulazione libera, non salva':'Registra giornata · dettaglio caricato giornaliero')+'</h4>'+boxes.join('');
  el.innerHTML=head
   +'<div class="actions"><button class="btn light" onclick="personalSession.view=\'dashboard\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">← Dashboard</button></div>'
   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>'
   +(isObj?'':'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>')+'</div>'
   +objectiveGroupsHtml()
   +boxesHtml
-  +'<div class="actions" style="margin-top:12px">'+(isObj?'<button class="btn orange" onclick="savePersonalObjectives()">Salva obiettivi</button>':'<button class="btn orange" onclick="savePersonalDay()">Salva giornata</button>')+'</div>'
+  +'<div class="actions" style="margin-top:12px">'+(isSim?'<button class="btn orange" onclick="simulatePersonalDay()">Calcola simulazione</button>':'<button class="btn orange" onclick="savePersonalDay()">Salva giornata</button>')+'</div>'
   +'<p class="note" id="pdStatus"></p>'
   +'<div id="pdSummary"></div></div>';
  renderPersonalSummary();
 }
 function renderPersonalSummary(){
  const s=personalSession,el=document.getElementById('pdSummary');if(!s||!el)return;
- const month=s.month;const totals=monthTotals(s.production,month);
+ const month=s.month;
+ const simProd=(s.entryMode==='simula'&&s.simEntry)?Object.assign({},s.production,{[s.simDate]:s.simEntry}):s.production;
+ const totals=monthTotals(simProd,month);
  const objSaved=(s.objectives||{})[month]||{};
- const inp=Object.assign({},totals,{ufficiObj:+objSaved.ufficiObj||0,bonusVar:+objSaved.bonusVar||0,obj:personalObjectives(s.employee.role,month)});
+ const extra=(s.entryMode==='simula'&&s.simExtra)?s.simExtra:{};
+ const inp=Object.assign({},totals,{ufficiObj:extra.ufficiObj!==undefined?extra.ufficiObj:(+objSaved.ufficiObj||0),bonusVar:extra.bonusVar!==undefined?extra.bonusVar:(+objSaved.bonusVar||0),obj:personalObjectives(s.employee.role,month)});
  const r=computeRete(s.employee.role,inp,db.commissions);
  const days=Object.entries(s.production||{}).filter(([d])=>d.startsWith(month)).sort();
  const dayText=en=>prodFieldsForRole(s.employee.role).filter(f=>+en[f.key]>0).map(f=>f.label.split('·').pop().trim()+' '+(+en[f.key])).join(' · ')||'—';
- el.innerHTML='<div class="card" style="margin-top:14px;text-align:center"><div class="kpi-label">Stipendio del mese finora</div><div class="kpi" style="font-size:38px">'+money(r.total)+'</div>'
+ el.innerHTML='<div class="card" style="margin-top:14px;text-align:center"><div class="kpi-label">'+((s.entryMode==='simula'&&s.simEntry)?'Simulazione libera — niente salvato':'Stipendio del mese finora')+'</div><div class="kpi" style="font-size:38px">'+money(r.total)+'</div>'
   +'<div class="kpi-note">Utility '+totals.ctr+' · Extra Utility '+totals.eu+' · Card '+r.cardTot+(s.employee.role==='Local Manager'?' · Personale '+totals.persGettoni+'/'+totals.persEu+'/'+totals.persCard:'')+'</div></div>'
   +'<h4 style="margin:16px 0 6px">Riepilogo provvigioni</h4><div class="table-wrap"><table><tbody>'
   +r.rows.filter(([l,a])=>a===null||a!==0).map(([l,a])=>a===null?'<tr class="sim-sep"><th colspan="2">'+esc(l)+'</th></tr>':'<tr'+(l.startsWith('Subtotale')?' class="sim-subtotal"':'')+'><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
@@ -1252,6 +1257,18 @@ async function savePersonalObjectives(){
  catch(err){msg='Salvati su questo telefono, sincronizzazione non riuscita: '+(err.message||err)}
  s.view='dashboard';renderPersonalDashboard(document.getElementById('personalDash'));
  const st=document.getElementById('pdStatus');if(st)st.textContent=msg;
+}
+function simulatePersonalDay(){
+ const s=personalSession;if(!s)return;
+ const date=document.getElementById('pdDate').value||dateKey(new Date());
+ s.date=date;s.month=date.slice(0,7);
+ const entry={};
+ prodFieldsForRole(s.employee.role).forEach(f=>{const v=Number(document.getElementById('pd_'+f.key)?.value)||0;if(v>0)entry[f.key]=v});
+ s.simEntry=entry;s.simDate=date;
+ const uff=document.getElementById('pd_ufficiObj'),bv=document.getElementById('pd_bonusVar');
+ s.simExtra={};if(uff)s.simExtra.ufficiObj=Number(uff.value)||0;if(bv)s.simExtra.bonusVar=Number(bv.value)||0;
+ renderPersonalDashboard(document.getElementById('personalDash'));
+ const st=document.getElementById('pdStatus');if(st)st.textContent='Simulazione libera: niente salvato in dashboard.';
 }
 async function savePersonalDay(){
  const s=personalSession;if(!s)return;
@@ -1716,7 +1733,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "estratto-alto-obiettivi-dashboard-fissa-modifica"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "simula-libera-registra-giornata"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
