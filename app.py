@@ -504,7 +504,8 @@ function computeRete(role,inp,comm){
   const pgRate=(obj.persUtility&&pg>=obj.persUtility)?9:6;if(pg>0)add('Utility personale — '+pg+' × '+eur(pgRate),pg*pgRate);
   if(pe>0)add('Extra Utility personale — '+pe+' × '+eur(50),pe*50);
   if(pc>0)add('Card personale — '+pc+' × '+eur(10),pc*10);
-  if(obj.persUtility&&pg>=obj.persUtility&&pe>=obj.persEu&&pc>=obj.persCard)add('Bonus budget personale — obiettivi personali centrati ('+obj.persUtility+' Utility + '+obj.persEu+' EU + '+obj.persCard+' Card)',300);
+  if(obj.persUtility&&pg>=obj.persUtility&&pe>=obj.persEu&&pc>=obj.persCard)add('Bonus obiettivo personale Utility+EU+Card — obiettivi personali centrati ('+obj.persUtility+' Utility + '+obj.persEu+' EU + '+obj.persCard+' Card)',300);
+  else if(obj.persUtility&&pg>=obj.persUtility&&pe>=obj.persEu)add('Bonus obiettivo personale Utility+EU — obiettivi personali centrati ('+obj.persUtility+' Utility + '+obj.persEu+' EU)',200);
   if(obj.persCard&&pc>=obj.persCard)add('Bonus Card personale — obiettivo '+obj.persCard+' Card raggiunto',100);
   if(pe>=Math.min(3,obj.persEu||3))add('Bonus EU personale — obiettivo prodotti raggiunto',100);
   if(section>0)rows.push(['Subtotale Personale',Math.round(section*100)/100]);group=0;
@@ -556,7 +557,8 @@ function computeRete(role,inp,comm){
   if(ctr>=101)addBonus('Bonus CTR 101+ — obiettivo 101 contratti raggiunto',200);
  }
  if(isLocal){
-  if(obj.utility&&ctr>=obj.utility&&eu>=obj.eu&&cardTot>=obj.card)addBonus('Bonus obiettivo Rete centrato ('+obj.utility+' Utility + '+obj.eu+' EU + '+obj.card+' Card)',300);
+  if(obj.utility&&ctr>=obj.utility&&eu>=obj.eu&&cardTot>=obj.card)addBonus('Bonus obiettivo Rete Utility+EU+Card centrato ('+obj.utility+' Utility + '+obj.eu+' EU + '+obj.card+' Card)',300);
+  else if(obj.utility&&ctr>=obj.utility&&eu>=obj.eu)addBonus('Bonus obiettivo Rete Utility+EU centrato ('+obj.utility+' Utility + '+obj.eu+' EU)',200);
   if(cardTot>=100)addBonus('Bonus Card Local — obiettivo 100 Card raggiunto',500);else if(cardTot>=50)addBonus('Bonus Card Local — obiettivo 50 Card raggiunto',200);
   if(eu>=25)addBonus('Bonus EU Local — obiettivo 25 prodotti raggiunto',600);else if(eu>=15)addBonus('Bonus EU Local — obiettivo 15 prodotti raggiunto',300);else if(eu>=8)addBonus('Bonus EU Local — obiettivo 8 prodotti raggiunto',150);
  }
@@ -595,8 +597,7 @@ function unlockedBadges(role,inp,r){
  const eu=+inp.eu||0,cardTot=r.cardTot||0;
  if(role==='Dipendente CAF'&&obj.card&&cardTot>=obj.card)badges.push({key:'dipcaf-card-'+obj.card,group:'Card',label:'Obiettivo '+obj.card+' Card centrato',detail:'Obiettivo Card centrato',amount:eur(c.cardSilver)+'–'+eur(c.cardBusiness)+' / Card',tag:'Obiettivo'});
  if(role==='Regional Manager'&&obj.eu&&eu>=obj.eu)badges.push({key:'regional-eu-'+obj.eu,group:'Extra Utility',label:'Obiettivo '+obj.eu+' prodotti EU centrato',detail:'Tariffa Extra Utility sbloccata',amount:eur(eu>=20?10:eu>=10?7.5:5)+' / prodotto',tag:'Tariffa'});
- if(role==='Local Manager'){const pg=+inp.persGettoni||0,pe=+inp.persEu||0,pc=+inp.persCard||0;
-  if(obj.persUtility&&pg>=obj.persUtility&&pe>=obj.persEu&&pc>=obj.persCard)badges.push({key:'local-personale-completo',group:'Obiettivo completo',label:'Personale — obiettivo completo',detail:obj.persUtility+' Utility · '+obj.persEu+' EU · '+obj.persCard+' Card',amount:'+'+eur(300),tag:'Bonus'});}
+ // Local personale: il badge nasce una sola volta dalla riga bonus sotto (niente badge duplicato).
  r.rows.forEach(([label,amount])=>{
   if(amount!==null&&amount>0&&label.startsWith('Bonus ')&&label!=='Bonus budget personale')
    badges.push({key:'row:'+label+':'+amount,group:badgeGroup(label),label:label.replace(/^Bonus /,''),detail:'Obiettivo sbloccato',amount:'+'+eur(amount),tag:'Bonus'});
@@ -1148,7 +1149,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "dipendenti-ufficio-caf-ccnl-ore-ferie"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "bonus-obiettivo-200-300-no-doppio"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
