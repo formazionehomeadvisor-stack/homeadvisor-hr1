@@ -504,8 +504,9 @@ function computeRete(role,inp,comm){
   const pgRate=(obj.persUtility&&pg>=obj.persUtility)?9:6;if(pg>0)add('Utility personale — '+pg+' × '+eur(pgRate),pg*pgRate);
   if(pe>0)add('Extra Utility personale — '+pe+' × '+eur(50),pe*50);
   if(pc>0)add('Card personale — '+pc+' × '+eur(10),pc*10);
-  if(obj.persUtility&&pg>=obj.persUtility&&pe>=obj.persEu&&pc>=obj.persCard)add('Bonus obiettivo personale Utility+EU+Card — obiettivi personali centrati ('+obj.persUtility+' Utility + '+obj.persEu+' EU + '+obj.persCard+' Card)',300);
-  else if(obj.persUtility&&pg>=obj.persUtility&&pe>=obj.persEu)add('Bonus obiettivo personale Utility+EU — obiettivi personali centrati ('+obj.persUtility+' Utility + '+obj.persEu+' EU)',200);
+  const persHit=[obj.persUtility&&pg>=obj.persUtility?'Utility':null,obj.persEu&&pe>=obj.persEu?'EU':null,obj.persCard&&pc>=obj.persCard?'Card':null].filter(Boolean);
+  if(persHit.length===3)add('Bonus obiettivo personale 3 su 3 — '+persHit.join('+')+' centrati',300);
+  else if(persHit.length===2)add('Bonus obiettivo personale 2 su 3 — '+persHit.join('+')+' centrati',200);
   if(obj.persCard&&pc>=obj.persCard)add('Bonus Card personale — obiettivo '+obj.persCard+' Card raggiunto',100);
   if(pe>=Math.min(3,obj.persEu||3))add('Bonus EU personale — obiettivo prodotti raggiunto',100);
   if(section>0)rows.push(['Subtotale Personale',Math.round(section*100)/100]);group=0;
@@ -1149,7 +1150,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "bonus-obiettivo-200-300-no-doppio"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "bonus-personale-2su3-200-3su3-300"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
