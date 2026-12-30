@@ -89,17 +89,10 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 .objective-flag{display:inline-flex;align-items:center;gap:6px;background:var(--green);color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:900;box-shadow:0 3px 10px #16865b44}
 .objective-flag[hidden]{display:none!important}
 .objective-flag.is-new{animation:bonusCheck .5s cubic-bezier(.2,1.8,.4,1) both}
-.fixed-status{display:flex;gap:9px;flex-wrap:wrap;margin:2px 0 13px}
-.fixed-chip{border:1.5px solid var(--line);background:#fff;color:var(--muted);border-radius:11px;padding:9px 13px;font-size:12.5px}
-.fixed-chip b{color:var(--ink);font-size:15px}
-.fixed-chip.current{border-color:var(--orange);background:#fff2e4;color:#92500d}
-.fixed-chip.reached{border-color:#9fd8ba;background:#eaf7f0;color:#126b49}
-.fixed-chip.reached b{color:var(--green)}
 .bonus-group{margin-bottom:16px}.bonus-group h5{margin:0 0 9px;font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.bonus-badge.is-new,.bonus-badge.is-new .bonus-check,.objective-flag.is-new{animation:none}}
 .local-part-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,var(--blue),#1d5aa8);color:#fff;border-radius:13px;padding:13px 16px;margin:4px 0 13px;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px}
 .local-part-head span{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;opacity:.85}
-.target-note{font-size:12px;color:var(--muted);margin:-6px 0 12px}.target-note:empty{display:none}
 .local-part-head .obj-label{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;opacity:.95}
 .obj-rows{display:grid;gap:10px;margin-bottom:13px}
 .obj-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,180px) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:#fbfcfe}
@@ -117,7 +110,7 @@ body:not(.auth-ok) header,body:not(.auth-ok) .shell{display:none!important}
 .obj-table .obj-group th{background:#fff2e4;color:#a95a0b}
 tr.sim-sep th{background:#eef4fb;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;font-size:12.5px}
 tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
-@media(max-width:700px){.panel{padding:14px}.rete-layout{gap:14px}.sim-section{padding:13px 12px 4px}.sim-section .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}.rete-results .actions .btn{width:100%;padding:14px}.rete-results th,.rete-results td{padding:10px 7px;font-size:12.5px}.fixed-chip{flex:1 1 140px}.bonus-badge{padding:12px}.bonus-amount{font-size:17px}.local-part-head{font-size:14px;flex-wrap:wrap}}
+@media(max-width:700px){.panel{padding:14px}.rete-layout{gap:14px}.sim-section{padding:13px 12px 4px}.sim-section .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}.rete-results .actions .btn{width:100%;padding:14px}.rete-results th,.rete-results td{padding:10px 7px;font-size:12.5px}.bonus-badge{padding:12px}.bonus-amount{font-size:17px}.local-part-head{font-size:14px;flex-wrap:wrap}}
 
 </style>
 </head>
@@ -191,7 +184,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <button class="btn light" type="button" id="deptBtnCaf" onclick="setPayrollDept('Dipendente CAF')">Dipendente CAF</button>
 <button class="btn orange" type="button" id="deptBtnRete" onclick="setPayrollDept('Rete Vendita')">Rete Vendita</button>
 </div>
-<p class="note" id="deptNote">Rete Vendita: scegli nome e mese, scrivi tu l'obiettivo del mese (Utility, Extra Utility, Card) e poi il fatto: se fatto ≥ obiettivo escono flag, fisso e bonus in automatico.</p>
+<p class="note" id="deptNote">Rete Vendita: scegli nome e mese.</p>
 <div class="form-grid">
 <div class="field"><label>Nome dipendente / consulente</label><select id="deptEmployee" onchange="loadDeptEmployee()"><option value="">Seleziona nome</option></select></div>
 <div class="field"><label>Ruolo (automatico)</label><input id="deptRole" readonly placeholder="—"></div>
@@ -200,7 +193,7 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 <div class="panel" id="retePanel"><div class="panel-head"><h3>Rete Vendita — calcolo provvigioni</h3><span class="pill orange" id="reteTotalPill">Totale € 0</span></div>
 <div class="rete-layout" id="reteLayout">
 <div class="rete-inputs">
-<div class="obj-table" id="objectivesTable" style="display:none"><h4>🎯 Obiettivi del mese</h4><p class="note" style="margin:0 0 8px">Scrivi gli obiettivi a inizio mese (restano salvati per nome e mese). Sotto inserisci i numeri fatti: fatto ≥ obiettivo = ✓ centrato, fisso e bonus sbloccati.</p>
+<div class="obj-table" id="objectivesTable" style="display:none"><h4>🎯 Obiettivi del mese</h4>
 <div class="table-wrap"><table><thead><tr><th>Reparto</th><th>Obiettivo</th></tr></thead><tbody>
 <tr class="obj-group" id="objGroupPers" style="display:none"><th colspan="2">Personale (Local)</th></tr>
 <tr class="obj-pers-row" style="display:none"><td>Utility personale</td><td><input class="obj-in" id="objPersUtility" type="number" min="0" step="1" placeholder="Obiettivo" oninput="saveObjectives();calcRete()"></td></tr>
@@ -221,28 +214,23 @@ tr.sim-subtotal th,tr.sim-subtotal td{background:#fff7ec}
 </div>
 </div>
 <div class="local-part-head" id="localTeamHead" style="display:none"><span style="font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;opacity:1">2 · Rete</span><span class="obj-label">Obiettivo</span></div>
-<div class="fixed-status" id="fixedStatus"></div>
 <div class="obj-rows" id="ufficiObjWrap" style="display:none"><div class="obj-row"><label for="rUfficiObj">Uffici a obiettivo</label><input id="rUfficiObj" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"><span class="objective-flag" id="flagUfficiObj" hidden>✓ Obiettivo centrato</span></div></div>
 <div class="obj-rows" id="bonusVarWrap" style="display:none"><div class="obj-row"><label for="rBonusVar">Bonus variabile €</label><input id="rBonusVar" type="number" min="0" step="50" placeholder="0" oninput="calcRete()"></div></div>
 <div class="sim-section" id="secUtility">
 <div class="sim-section-head"><h4>Utility</h4><span class="objective-flag" id="flagUtility" hidden>✓ Obiettivo centrato</span></div>
-<p class="target-note" id="targetUtility"></p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-<div class="field"><label>Contratti fatti</label><input id="rCtr" type="number" min="0" step="1" placeholder="0" oninput="syncGettoni();calcRete()"></div>
-<div class="field"><label>Gettoni</label><input id="rGettoni" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
+<div class="field"><label>Contratti gettonati</label><input id="rCtr" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 </div>
 </div>
 <div class="sim-section" id="secExtraUtility">
 <div class="sim-section-head"><h4>Extra Utility</h4><span class="objective-flag" id="flagExtraUtility" hidden>✓ Obiettivo centrato</span></div>
-<p class="target-note" id="targetExtraUtility"></p>
 <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-<div class="field"><label>Prodotti fatti (EU)</label><input id="rEu" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
+<div class="field"><label>Prodotti</label><input id="rEu" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 </div></div>
 <div class="sim-section" id="secCard">
 <div class="sim-section-head"><h4>Card</h4><span class="objective-flag" id="flagCard" hidden>✓ Obiettivo centrato</span></div>
-<p class="target-note" id="targetCard"></p>
 <div class="form-grid">
-<div class="field"><label>Silver fatte</label><input id="rCardSilver" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
+<div class="field"><label>Silver</label><input id="rCardSilver" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 <div class="field"><label>Gold</label><input id="rCardGold" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 <div class="field"><label>Platinum</label><input id="rCardPlatinum" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
 <div class="field"><label>Business</label><input id="rCardBusiness" type="number" min="0" step="1" placeholder="0" oninput="calcRete()"></div>
@@ -447,7 +435,7 @@ function setPayrollDept(d){
  document.getElementById('hoursPanel').style.display=d==='Rete Vendita'?'none':'';
  const pp=document.getElementById('payrollParamsPanel');if(pp)pp.style.display=d==='Rete Vendita'?'none':'';
  document.getElementById('deptNote').textContent=d==='Rete Vendita'
-  ?'Rete Vendita: scegli nome e mese, scrivi tu l\'obiettivo del mese (Utility, Extra Utility, Card) e poi il fatto: se fatto ≥ obiettivo escono flag, fisso e bonus in automatico.'
+  ?'Rete Vendita: scegli nome e mese.'
   :d==='Dipendente CAF'?'Dipendente CAF: contratto nazionale, assegna ore lavorate e ferie del mese nel calendario, busta paga CCNL sotto.':'Dipendente Ufficio (Operatore telefonico, Supervisore, Segretaria): CCNL a 4, 5 o 6 ore al giorno, assegna le ore fatte ogni giorno, busta paga nazionale sotto.';const pill=document.getElementById('ccnlDeptPill');if(pill)pill.textContent=d;const pr2=document.getElementById('pRole');if(pr2&&d==='Dipendente CAF')pr2.value='Dipendente CAF';
  refreshDeptEmployees();loadDeptEmployee();
 }
@@ -472,7 +460,6 @@ function loadDeptEmployee(){
  if(e){const p=document.getElementById('pEmployee');if(p){p.value=e.id;loadPayrollEmployee();}}
  loadObjectives();calcRete();renderDeptHours();
 }
-function syncGettoni(){document.getElementById('rGettoni').value=document.getElementById('rCtr').value}
 //CALC_START
 // Obiettivi del mese scelti da Damiano (campi Obiettivo). Se il campo è vuoto valgono questi di partenza.
 function objectivesFor(role,inp){
@@ -574,7 +561,7 @@ function computeRete(role,inp,comm){
  return {rows,total:Math.round(total*100)/100,cardTot};
 }
 //CALC_END
-function reteInputs(){const v=id=>Number(document.getElementById(id)?.value)||0;return{ctr:v('rCtr'),gettoni:v('rGettoni'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:v('rUfficiObj'),bonusVar:v('rBonusVar'),incasso:0,obj:{utility:v('objUtility'),eu:v('objEu'),card:v('objCard'),persUtility:v('objPersUtility'),persEu:v('objPersEu'),persCard:v('objPersCard')}}}
+function reteInputs(){const v=id=>Number(document.getElementById(id)?.value)||0;return{ctr:v('rCtr'),gettoni:v('rCtr'),eu:v('rEu'),cardSilver:v('rCardSilver'),cardGold:v('rCardGold'),cardPlatinum:v('rCardPlatinum'),cardBusiness:v('rCardBusiness'),persGettoni:v('rPersGettoni'),persEu:v('rPersEu'),persCard:v('rPersCard'),ufficiObj:v('rUfficiObj'),bonusVar:v('rBonusVar'),incasso:0,obj:{utility:v('objUtility'),eu:v('objEu'),card:v('objCard'),persUtility:v('objPersUtility'),persEu:v('objPersEu'),persCard:v('objPersCard')}}}
 const OBJ_KEY='ailcaf_hr_objectives_v1';const OBJ_FIELDS={utility:'objUtility',eu:'objEu',card:'objCard',persUtility:'objPersUtility',persEu:'objPersEu',persCard:'objPersCard'};
 function objectiveStoreKey(){const id=document.getElementById('deptEmployee')?.value||document.getElementById('deptRole')?.value||'';const month=document.getElementById('deptMonth')?.value||new Date().toISOString().slice(0,7);return id+'|'+month}
 function saveObjectives(){try{const all=JSON.parse(localStorage.getItem(OBJ_KEY)||'{}');const o={};Object.entries(OBJ_FIELDS).forEach(([k,id])=>{o[k]=Number(document.getElementById(id)?.value)||0});all[objectiveStoreKey()]=o;localStorage.setItem(OBJ_KEY,JSON.stringify(all))}catch(e){}}
@@ -592,12 +579,12 @@ function badgeGroup(label){
 function unlockedBadges(role,inp,r){
  const c=db.commissions[role]||{};const ctr=+inp.ctr||0,uff=+inp.ufficiObj||0;const badges=[];const obj=objectivesFor(role,inp);
  const eur=v=>money(Number(v)||0);
- if(role==='Family Advisor'&&obj.utility&&ctr>=obj.utility)badges.push({key:'family-obj-'+obj.utility,group:'Utility',label:'Obiettivo '+obj.utility+' contratti centrato',detail:'Fisso sbloccato · gettone Utility '+eur(c.utilitySopra),amount:eur(c.fissoSopra),tag:'Fisso'});
- if(role==='Local Manager'&&obj.utility&&ctr>=obj.utility){const f=ctr>=251?1200:ctr>=201?1000:900;badges.push({key:'local-obj-'+obj.utility+'-'+f,group:'Utility',label:'Obiettivo rete '+obj.utility+' contratti centrato',detail:'Fisso sbloccato'+(ctr>=251?' · gettone Utility '+eur(c.utilitySopra):''),amount:eur(f),tag:'Fisso'});}
- if(role==='Regional Manager'&&obj.utility&&ctr>=obj.utility)badges.push({key:'regional-obj-'+obj.utility,group:'Utility',label:'Obiettivo '+obj.utility+' contratti centrato',detail:'Fisso sbloccato · gettone Utility '+eur(c.utilitySopra),amount:eur(c.fissoSopra),tag:'Fisso'});
+ if(role==='Family Advisor'&&obj.utility&&ctr>=obj.utility)badges.push({key:'family-obj-'+obj.utility,group:'Utility',label:'Obiettivo '+obj.utility+' contratti centrato',detail:'Fisso sbloccato',amount:eur(c.fissoSopra),tag:'Fisso'});
+ if(role==='Local Manager'&&obj.utility&&ctr>=obj.utility){const f=ctr>=251?1200:ctr>=201?1000:900;badges.push({key:'local-obj-'+obj.utility+'-'+f,group:'Utility',label:'Obiettivo rete '+obj.utility+' contratti centrato',detail:'Fisso sbloccato',amount:eur(f),tag:'Fisso'});}
+ if(role==='Regional Manager'&&obj.utility&&ctr>=obj.utility)badges.push({key:'regional-obj-'+obj.utility,group:'Utility',label:'Obiettivo '+obj.utility+' contratti centrato',detail:'Fisso sbloccato',amount:eur(c.fissoSopra),tag:'Fisso'});
  const eu=+inp.eu||0,cardTot=r.cardTot||0;
- if(role==='Dipendente CAF'&&obj.card&&cardTot>=obj.card)badges.push({key:'dipcaf-card-'+obj.card,group:'Card',label:'Obiettivo '+obj.card+' Card centrato',detail:'Obiettivo Card centrato',amount:eur(c.cardSilver)+'–'+eur(c.cardBusiness)+' / Card',tag:'Obiettivo'});
- if(role==='Regional Manager'&&obj.eu&&eu>=obj.eu)badges.push({key:'regional-eu-'+obj.eu,group:'Extra Utility',label:'Obiettivo '+obj.eu+' prodotti EU centrato',detail:'Tariffa Extra Utility sbloccata',amount:eur(eu>=20?10:eu>=10?7.5:5)+' / prodotto',tag:'Tariffa'});
+ if(role==='Dipendente CAF'&&obj.card&&cardTot>=obj.card)badges.push({key:'dipcaf-card-'+obj.card,group:'Card',label:'Obiettivo '+obj.card+' Card centrato',detail:'Obiettivo Card centrato',amount:'✓',tag:'Obiettivo'});
+ if(role==='Regional Manager'&&obj.eu&&eu>=obj.eu)badges.push({key:'regional-eu-'+obj.eu,group:'Extra Utility',label:'Obiettivo '+obj.eu+' prodotti EU centrato',detail:'Obiettivo sbloccato',amount:'✓',tag:'Obiettivo'});
  // Local personale: il badge nasce una sola volta dalla riga bonus sotto (niente badge duplicato).
  r.rows.forEach(([label,amount])=>{
   if(amount!==null&&amount>0&&label.startsWith('Bonus ')&&label!=='Bonus budget personale')
@@ -610,21 +597,6 @@ function repartiForRole(role){
  if(role.includes('Extra Utility'))return{Utility:false,'Extra Utility':true,Card:false};
  if(['Direttore Sviluppo Rete (DS Rete)','Direttore Commerciale Utility (DC Utility)'].includes(role))return{Utility:true,'Extra Utility':false,Card:false};
  return{Utility:true,'Extra Utility':true,Card:true};
-}
-function objectiveTargets(role){
- const c=db.commissions[role]||{};const eur=v=>money(Number(v)||0);
- const top=['Direttore Vendite (DV)','Direttore Generale (DG)','Presidente (PRES)'].includes(role);
- const t={Utility:'', 'Extra Utility':'', Card:''};
- if(role==='Family Advisor'){t.Utility='Fatto ≥ obiettivo: fisso '+eur(c.fissoSopra)+' e gettone '+eur(c.utilitySopra)+' (sotto obiettivo: fisso '+eur(c.fisso)+', gettone '+eur(c.utility)+').';t['Extra Utility']='Fatto ≥ obiettivo: € 50 a prodotto + bonus. Sotto obiettivo: € 0 a prodotto.';t.Card='Fatto ≥ obiettivo: bonus Card sbloccato.';}
- else if(role==='Local Manager'){t.Utility='';t['Extra Utility']='';t.Card='';}
- else if(role==='Regional Manager'){t.Utility='';t['Extra Utility']='';t.Card='';}
- else if(role==='Dipendente CAF'){t.Card='Obiettivo: 15 Card. Solo reparto Card, nessun fisso.';}
- else if(role==='Direttore Sviluppo Rete (DS Rete)'){t.Utility='';}
- else if(role==='Direttore Commerciale Utility (DC Utility)'){t.Utility='';}
- else if(role.includes('Extra Utility')){t['Extra Utility']='';}
- else if(role==='Direttore Sviluppo CAF (DS CAF)'||role==='Direttore Commerciale CAF (DC CAF)'){t.Card='';}
- else if(top){t.Utility='Su tutto: Utility '+eur(c.utility)+' a gettone, Card '+eur(c.cardSilver)+' a Card.';t['Extra Utility']=role==='Direttore Vendite (DV)'?'Extra Utility: tariffa non prevista nel piano DV (0, modificabile in tabella provvigioni).':'Extra Utility '+eur(c.eu)+' a prodotto.';t.Card=t.Utility;}
- return t;
 }
 function objectiveFlags(role,inp,r){
  const ctr=+inp.ctr||0,eu=+inp.eu||0,uff=+inp.ufficiObj||0,cardTot=r.cardTot||0;
@@ -649,11 +621,9 @@ function renderRoleSections(role){
  const uffFlag=document.getElementById('flagUfficiObj');
  if(uffFlag){const uff=Number(document.getElementById('rUfficiObj')?.value)||0;uffFlag.hidden=!(hasUffici&&uff>=(role.includes('Extra Utility')?6:5));}
  const rep=role?repartiForRole(role):{Utility:true,'Extra Utility':true,Card:true};
- const targets=role?objectiveTargets(role):{Utility:'','Extra Utility':'',Card:''};
- [['Utility','secUtility','targetUtility'],['Extra Utility','secExtraUtility','targetExtraUtility'],['Card','secCard','targetCard']].forEach(([name,secId,targetId])=>{
-  const sec=document.getElementById(secId),tg=document.getElementById(targetId);
+ [['Utility','secUtility'],['Extra Utility','secExtraUtility'],['Card','secCard']].forEach(([name,secId])=>{
+  const sec=document.getElementById(secId);
   if(sec)sec.hidden=!rep[name];
-  if(tg)tg.textContent=targets[name]||'';
  });
 }
 function renderObjectiveFlags(flags){
@@ -668,26 +638,6 @@ function renderObjectiveFlags(flags){
   sec.classList.toggle('centered',on);
  });
  shownFlags=new Set(Object.keys(flags).filter(k=>flags[k]));
-}
-function renderFixedStatus(role,inp){
- const el=document.getElementById('fixedStatus');if(!el)return;
- if(!role){el.innerHTML='';return}
- const c=db.commissions[role]||{};const ctr=+inp.ctr||0;const obj=objectivesFor(role,inp);
- const chip=(label,amount,state)=>'<span class="fixed-chip '+state+'">'+(state==='reached'?'✓ ':'')+esc(label)+' · Fisso <b>'+money(amount)+'</b></span>';
- if(role==='Local Manager'||role==='Regional Manager'){el.innerHTML='';return}
- if(c.soglia&&obj.utility&&Number(c.fissoSopra)!==Number(c.fisso)){
-  const reached=ctr>=obj.utility;
-  el.innerHTML=chip('Sotto obiettivo '+obj.utility+' contratti',c.fisso,reached?'':'current')
-   +chip('Obiettivo '+obj.utility+' centrato',c.fissoSopra,reached?'reached':'');
- }else if(Number(c.fisso)>0){
-  el.innerHTML=chip('Automatico',c.fisso,'current');
- }else{
-  const rep=repartiForRole(role);const parts=['<span class="fixed-chip current">Nessun fisso · <b>solo provvigioni automatiche</b></span>'];
-  if(rep.Utility)parts.push('<span class="fixed-chip">Utility <b>'+money(c.utility)+'</b> / gettone</span>');
-  if(rep['Extra Utility'])parts.push('<span class="fixed-chip">Extra Utility <b>'+money(c.eu)+'</b> / prodotto'+(Number(c.euObj)!==Number(c.eu)?' · obiettivo <b>'+money(c.euObj)+'</b>':'')+'</span>');
-  if(rep.Card)parts.push('<span class="fixed-chip">Card <b>'+money(c.cardSilver)+'</b>'+(Number(c.cardBusiness)!==Number(c.cardSilver)?'–<b>'+money(c.cardBusiness)+'</b>':'')+' / Card</span>');
-  el.innerHTML=parts.join('');
- }
 }
 function renderBonusBadges(badges){
  const rail=document.getElementById('bonusRail'),layout=document.getElementById('reteLayout');
@@ -706,9 +656,9 @@ function renderBonusBadges(badges){
 function calcRete(){
  const role=document.getElementById('deptRole').value;
  const tb=document.getElementById('reteBreakdown');if(!tb)return;
- if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';renderBonusBadges([]);renderObjectiveFlags({});renderFixedStatus('',{});renderRoleSections('');return}
+ if(!role){tb.innerHTML='<tr><td class="note">Seleziona prima il nome: il ruolo e le provvigioni si caricano da soli.</td></tr>';document.getElementById('reteTotalPill').textContent='Totale € 0';renderBonusBadges([]);renderObjectiveFlags({});renderRoleSections('');return}
  const inp=reteInputs();const r=computeRete(role,inp,db.commissions);
- renderRoleSections(role);renderBonusBadges(unlockedBadges(role,inp,r));renderObjectiveFlags(objectiveFlags(role,inp,r));renderFixedStatus(role,inp);
+ renderRoleSections(role);renderBonusBadges(unlockedBadges(role,inp,r));renderObjectiveFlags(objectiveFlags(role,inp,r));
  const visRows=r.rows.filter(([l,a],i)=>a!==null||r.rows.slice(i+1).some(([l2,a2])=>a2!==null&&!l2.startsWith('Subtotale'))&&!r.rows.slice(i+1).find(([l2,a2])=>a2===null||a2>0)?.[0]?.startsWith('Subtotale'));
  tb.innerHTML=visRows.map(([l,a])=>a===null?'<tr class="sim-sep"><th colspan="2">'+esc(l)+'</th></tr>':'<tr'+(l.startsWith('Subtotale')?' class="sim-subtotal"':'')+'><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
   +'<tr><th style="font-size:15px">TOTALE '+esc(role)+'</th><td style="text-align:right;font-size:17px"><b>'+money(r.total)+'</b></td></tr>';
@@ -1150,7 +1100,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "bonus-personale-2su3-200-3su3-300"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-pulito-contratti-gettonati"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
