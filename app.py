@@ -118,6 +118,7 @@ body.scoped-readonly #attendanceForm,body.scoped-readonly #deptHoursForm,body.sc
 .obj-status{font-size:12px;font-weight:900;padding:6px 10px;border-radius:999px;white-space:nowrap;background:#e8f6ef;color:#126b49;border:1px solid #9fd8ba}
 .obj-status.not{background:#eef2f7;color:var(--muted);border-color:var(--line)}
 .simula-estratto{width:100%;padding:16px;font-size:17px;margin:6px 0 4px}
+.dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.dash-actions .btn{padding:15px 8px;font-size:16px;width:100%}@media(max-width:430px){.dash-actions{grid-template-columns:1fr 1fr}.dash-actions .btn{font-size:14px;padding:13px 4px}}
 .dash-obj-items{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-around}
 .donut-wrap{text-align:center;min-width:96px}
 .donut{position:relative;width:96px;height:96px;margin:0 auto}
@@ -506,11 +507,10 @@ function loadDeptEmployee(){
  loadObjectives();fillSimulatorFromProduction(e);calcRete();renderDeptHours();
 }
 //CALC_START
-// Obiettivi del mese scelti da Damiano (campi Obiettivo). Se il campo è vuoto valgono questi di partenza.
+// Obiettivi del mese: li sceglie Damiano/agente, mai preimpostati. Campo vuoto = nessun obiettivo.
 function objectivesFor(role,inp){
- const d={'Family Advisor':{utility:51,eu:3,card:15},'Local Manager':{utility:101,eu:6,card:30,persUtility:45,persEu:5,persCard:15},'Regional Manager':{utility:1500,eu:5,card:300},'Dipendente CAF':{utility:0,eu:0,card:15}}[role]||{utility:0,eu:0,card:0};
- const o=(inp&&inp.obj)||{};const pick=(v,def)=>(+v>0?+v:def);
- return {utility:pick(o.utility,d.utility),eu:pick(o.eu,d.eu),card:pick(o.card,d.card),persUtility:pick(o.persUtility,d.persUtility||0),persEu:pick(o.persEu,d.persEu||0),persCard:pick(o.persCard,d.persCard||0)};
+ const o=(inp&&inp.obj)||{};const pick=v=>(+v>0?+v:0);
+ return {utility:pick(o.utility),eu:pick(o.eu),card:pick(o.card),persUtility:pick(o.persUtility),persEu:pick(o.persEu),persCard:pick(o.persCard)};
 }
 function computeRete(role,inp,comm){
  const c=comm[role]||{fisso:0,soglia:0,fissoSopra:0,utility:0,utilitySopra:0,eu:0,euObj:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0};
@@ -546,7 +546,7 @@ function computeRete(role,inp,comm){
  }
  // --- Fisso ---
  let fisso=c.fisso||0,fissoWhy='fisso mensile da piano compensi';
- if(isLocal){const hit=obj.utility&&ctr>=obj.utility;fisso=!hit?700:(ctr>=251?1200:ctr>=201?1000:900);fissoWhy=ctr+' contratti rete, obiettivo '+obj.utility+' → '+(hit?'obiettivo centrato':'obiettivo non raggiunto');}
+ if(isLocal){const hit=obj.utility&&ctr>=obj.utility;fisso=!hit?700:(ctr>=251?1200:ctr>=201?1000:900);fissoWhy=ctr+' contratti rete'+(obj.utility?', obiettivo '+obj.utility+' → '+(hit?'obiettivo centrato':'obiettivo non raggiunto'):', obiettivo da inserire');}
  else if(c.soglia&&obj.utility){const up=ctr>=obj.utility;fisso=up?c.fissoSopra:c.fisso;fissoWhy=ctr+' contratti, obiettivo '+obj.utility+' → '+(up?'obiettivo centrato':'obiettivo non raggiunto');}
  sep('Fisso');
  if(fisso>0)add('Fisso — '+fissoWhy,fisso);
@@ -556,8 +556,8 @@ function computeRete(role,inp,comm){
  if(rep.Utility){
   const uRate=isLocal?(ctr>=251?c.utilitySopra:c.utility):(c.soglia&&obj.utility&&ctr>=obj.utility)?c.utilitySopra:c.utility;
   const tier=isLocal?(ctr>=251?'scaglione 251+ contratti rete':'scaglione 0–250 contratti rete')
-   :role==='Family Advisor'?(ctr>=obj.utility?'obiettivo '+obj.utility+' centrato':'sotto obiettivo '+obj.utility)
-   :role==='Regional Manager'?(ctr>=obj.utility?'obiettivo '+obj.utility+' centrato':'sotto obiettivo '+obj.utility):'tariffa base del ruolo';
+   :role==='Family Advisor'?(obj.utility?(ctr>=obj.utility?'obiettivo '+obj.utility+' centrato':'sotto obiettivo '+obj.utility):'obiettivo da inserire')
+   :role==='Regional Manager'?(obj.utility?(ctr>=obj.utility?'obiettivo '+obj.utility+' centrato':'sotto obiettivo '+obj.utility):'obiettivo da inserire'):'tariffa base del ruolo';
   sep('Utility (luce / gas / telefonia)');
   if(gettoni>0)add('Gettoni pagati '+gettoni+' × '+eur(uRate)+' ('+tier+(gettoni!==ctr?'; contratti caricati '+ctr:'')+')',gettoni*uRate);
   if(!isLocal)subGroup('Utility');
@@ -565,7 +565,7 @@ function computeRete(role,inp,comm){
  // --- Extra Utility ---
  if(rep['Extra Utility']){
   let euRate=c.eu||0,euWhy='tariffa del ruolo';
-  if(role==='Family Advisor'){euRate=(obj.eu&&eu>=obj.eu)?(c.eu||50):0;euWhy=(obj.eu&&eu>=obj.eu)?'obiettivo '+obj.eu+' prodotti centrato':'sotto obiettivo '+obj.eu+' prodotti: € 0 a prodotto';}
+  if(role==='Family Advisor'){euRate=(obj.eu&&eu>=obj.eu)?(c.eu||50):0;euWhy=(obj.eu&&eu>=obj.eu)?'obiettivo '+obj.eu+' prodotti centrato':(obj.eu?'sotto obiettivo '+obj.eu+' prodotti: € 0 a prodotto':'obiettivo EU da inserire: € 0 a prodotto');}
   if(isLocal){euRate=eu>=20?20:eu>=10?15:eu>=5?10:0;euWhy='scaglione '+(eu>=20?'20+':eu>=10?'10–19':eu>=5?'5–9':'0–4 prodotti: € 0 a prodotto');}
   if(role==='Regional Manager'){euRate=eu>=20?10:eu>=10?7.5:eu>=5?5:0;euWhy='scaglione '+(eu>=20?'20+':eu>=10?'10–19':eu>=5?'5–9':'0–4 prodotti: € 0 a prodotto');}
   if(role.includes('Extra Utility')){euRate=uff>=6?(c.euObj||40):(c.eu||20);euWhy=uff>=6?'obiettivo uffici raggiunto':'obiettivo uffici non raggiunto';}
@@ -611,7 +611,7 @@ const OBJ_KEY='ailcaf_hr_objectives_v1';const OBJ_FIELDS={utility:'objUtility',e
 function objectiveStoreKey(){const id=document.getElementById('deptEmployee')?.value||document.getElementById('deptRole')?.value||'';const month=document.getElementById('deptMonth')?.value||new Date().toISOString().slice(0,7);return id+'|'+month}
 function saveObjectives(){try{const all=JSON.parse(localStorage.getItem(OBJ_KEY)||'{}');const o={};Object.entries(OBJ_FIELDS).forEach(([k,id])=>{o[k]=Number(document.getElementById(id)?.value)||0});all[objectiveStoreKey()]=o;localStorage.setItem(OBJ_KEY,JSON.stringify(all))}catch(e){}}
 function loadObjectives(){const role=document.getElementById('deptRole')?.value||'';let saved=null;try{saved=(JSON.parse(localStorage.getItem(OBJ_KEY)||'{}'))[objectiveStoreKey()]}catch(e){}
- const vals=saved||objectivesFor(role,{});Object.entries(OBJ_FIELDS).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.value=vals[k]>0?vals[k]:''})}
+ const vals=saved||{};Object.entries(OBJ_FIELDS).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.value=vals[k]>0?vals[k]:''})}
 // Badge a destra: solo obiettivi effettivamente sbloccati, niente popup e niente se non raggiunti.
 let shownBonusKeys=new Set();let shownFlags=new Set();
 function badgeGroup(label){
@@ -676,8 +676,10 @@ function renderObjectiveFlags(flags){
  [['Utility','flagUtility','secUtility'],['Extra Utility','flagExtraUtility','secExtraUtility'],['Card','flagCard','secCard'],['Pers Utility','flagPersUtility','secPersUtility'],['Pers Extra Utility','flagPersExtraUtility','secPersExtraUtility'],['Pers Card','flagPersCard','secPersCard']].forEach(([name,flagId,secId])=>{
   const flag=document.getElementById(flagId),sec=document.getElementById(secId);if(!flag||!sec)return;
   const on=!!flags[name];
+  const objId={'Utility':'objUtility','Extra Utility':'objEu','Card':'objCard','Pers Utility':'objPersUtility','Pers Extra Utility':'objPersEu','Pers Card':'objPersCard'}[name];
+  const hasObj=objId?(Number(document.getElementById(objId)?.value)||0)>0:true;
   flag.hidden=!hasRole;
-  flag.textContent=on?'✓ Obiettivo centrato':'✗ Obiettivo non centrato';
+  flag.textContent=!hasObj?'Obiettivo da inserire':on?'✓ Obiettivo centrato':'✗ Obiettivo non centrato';
   flag.classList.toggle('not-centered',!on);
   flag.classList.toggle('is-new',on&&!shownFlags.has(name));
   sec.classList.toggle('centered',on);
@@ -1068,8 +1070,7 @@ function monthTotals(production,month){
 }
 function personalObjectives(role,month){
  const saved=(personalSession.objectives||{})[month]||{};
- const d=objectivesFor(role,{});
- const pick=(k)=>saved[k]>0?saved[k]:(d[k]||'');
+ const pick=(k)=>saved[k]>0?saved[k]:'';
  return{utility:pick('utility'),eu:pick('eu'),card:pick('card'),persUtility:pick('persUtility'),persEu:pick('persEu'),persCard:pick('persCard')};
 }
 function personalObjectiveGroups(){
@@ -1090,9 +1091,9 @@ function personalObjectiveGroups(){
   pers.items=[item('Card',cardTot,obj.card)];
  }else{
   const rep=repartiForRole(role);
-  if(rep.Utility)rete.items.push(item('Utility · Contratti gettonati',t.ctr,0));
-  if(rep['Extra Utility'])rete.items.push(item('Extra Utility · Prodotti',t.eu,0));
-  if(rep.Card)rete.items.push(item('Card',cardTot,0));
+  if(rep.Utility)rete.items.push(item('Utility · Contratti gettonati',t.ctr,obj.utility));
+  if(rep['Extra Utility'])rete.items.push(item('Extra Utility · Prodotti',t.eu,obj.eu));
+  if(rep.Card)rete.items.push(item('Card',cardTot,obj.card));
   const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role)||role.includes('Extra Utility');
   if(hasUffici)rete.items.push(item('Uffici a obiettivo',+saved.ufficiObj||0,role.includes('Extra Utility')?6:5));
  }
@@ -1118,11 +1119,13 @@ function renderPersonalDashboard(el){
  const date=s.date||today;s.date=date;
  const head='<div class="personal-card"><h3>'+esc(s.employee.name+' '+s.employee.surname)+'</h3>'
   +'<p class="note">'+esc(s.employee.role)+(s.employee.office?' · '+esc(s.employee.office):'')+'</p>';
- if(s.view!=='entry'){
+ if(s.view!=='entry'&&s.view!=='objectives'){
   el.innerHTML=head
+   +'<div class="dash-actions"><button class="btn orange" onclick="personalSession.view=\'objectives\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">🎯 Inserisci obiettivi</button>'
+   +'<button class="btn orange" onclick="personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button></div>'
    +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value===\''+today.slice(0,7)+'\'?\''+today+'\':this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
+   +'<p class="note" id="pdStatus"></p>'
    +objectiveGroupsHtml()
-   +'<button class="btn orange simula-estratto" onclick="personalSession.view=\'entry\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Simula estratto</button>'
    +'<div id="pdSummary"></div></div>';
   renderPersonalSummary();return;
  }
@@ -1133,11 +1136,12 @@ function renderPersonalDashboard(el){
 
  const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(role)||role.includes('Extra Utility');
  const hasVar=['Direttore Sviluppo Rete (DS Rete)','Regional Manager'].includes(role);
- const objIn=k=>'<input class="obj-in" id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Obiettivo" value="'+(obj[k]||'')+'">';
+ const objIn=k=>'<input class="obj-in" id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Vuoto — scegli tu" value="'+(obj[k]||'')+'">';
  const dayIn=k=>'<input id="pd_'+k+'" type="number" min="0" step="1" placeholder="0" value="'+(entry[k]||'')+'">';
  const cardTypes='<div class="estratto-card-types">'+[['cardSilver','Silver'],['cardGold','Gold'],['cardPlatinum','Platinum'],['cardBusiness','Business']].map(([k,l])=>'<label>'+l+dayIn(k)+'</label>').join('')+'</div>';
- const row=(label,objCell,dayCell)=>'<div class="estratto-row"><span>'+esc(label)+'</span><div>'+objCell+'</div><div>'+dayCell+'</div></div>';
- const box=(title,rows)=>'<div class="estratto-box"><h4>'+esc(title)+'</h4><div class="estratto-head"><span></span><span>Obiettivo</span><span>Giornaliero</span></div>'+rows.join('')+'</div>';
+ const isObj=s.view==='objectives';
+ const row=(label,objCell,dayCell)=>'<div class="estratto-row" style="grid-template-columns:118px 1fr"><span>'+esc(label)+'</span><div>'+(isObj?objCell:dayCell)+'</div></div>';
+ const box=(title,rows)=>'<div class="estratto-box"><h4>'+esc(title)+'</h4><div class="estratto-head" style="grid-template-columns:118px 1fr"><span></span><span>'+(isObj?'Obiettivo del mese':'Giornaliero')+'</span></div>'+rows.join('')+'</div>';
  const boxes=[];
  if(role==='Local Manager'){
   boxes.push(box('Personale',[row('Utility',objIn('persUtility'),dayIn('persCtr')),row('Extra Utility',objIn('persEu'),dayIn('persEu')),row('Card',objIn('persCard'),dayIn('persCard'))]));
@@ -1148,25 +1152,25 @@ function renderPersonalDashboard(el){
   boxes.push(box('Personale',[row('Card',objIn('card'),cardTypes)]));
  }else if(role==='Regional Manager'){
   const rows=[row('Utility',objIn('utility'),dayIn('ctr')),row('Extra Utility',objIn('eu'),dayIn('eu')),row('Card',objIn('card'),cardTypes)];
-  rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
+  if(s.view!=='objectives')rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
   boxes.push(box('Rete',rows));
  }else{
   const rep=repartiForRole(role),rows=[];
-  if(rep.Utility)rows.push(row('Utility','—',dayIn('ctr')));
-  if(rep['Extra Utility'])rows.push(row('Extra Utility','—',dayIn('eu')));
-  if(rep.Card)rows.push(row('Card','—',cardTypes));
-  if(hasUffici)rows.push(row('Uffici a obiettivo','—','<input id="pd_ufficiObj" type="number" min="0" step="1" placeholder="0" value="'+(((s.objectives||{})[month]||{}).ufficiObj||'')+'">'));
-  if(hasVar)rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
+  if(rep.Utility)rows.push(row('Utility',objIn('utility'),dayIn('ctr')));
+  if(rep['Extra Utility'])rows.push(row('Extra Utility',objIn('eu'),dayIn('eu')));
+  if(rep.Card)rows.push(row('Card',objIn('card'),cardTypes));
+  if(!isObj&&hasUffici)rows.push(row('Uffici a obiettivo','—','<input id="pd_ufficiObj" type="number" min="0" step="1" placeholder="0" value="'+(((s.objectives||{})[month]||{}).ufficiObj||'')+'">'));
+  if(!isObj&&hasVar)rows.push(row('Bonus variabile €','—','<input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'">'));
   boxes.push(box('Rete',rows));
  }
- const boxesHtml='<h4 style="margin:14px 0 2px">Simula estratto · Giornaliero</h4>'+boxes.join('');
+ const boxesHtml='<h4 style="margin:14px 0 2px">'+(isObj?'🎯 Obiettivi del mese — personali e di squadra':'Simula estratto · dettaglio caricato giornaliero')+'</h4>'+(isObj?'<p class="note">Campi vuoti: li scegli tu per questo mese. Salva e la dashboard si aggiorna.</p>':'')+boxes.join('');
  el.innerHTML=head
   +'<div class="actions"><button class="btn light" onclick="personalSession.view=\'dashboard\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">← Dashboard</button></div>'
   +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>'
-  +'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
+  +(isObj?'':'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>')+'</div>'
   +objectiveGroupsHtml()
   +boxesHtml
-  +'<div class="actions" style="margin-top:12px"><button class="btn orange" onclick="savePersonalDay()">Salva giornata</button></div>'
+  +'<div class="actions" style="margin-top:12px">'+(isObj?'<button class="btn orange" onclick="savePersonalObjectives()">Salva obiettivi</button>':'<button class="btn orange" onclick="savePersonalDay()">Salva giornata</button>')+'</div>'
   +'<p class="note" id="pdStatus"></p>'
   +'<div id="pdSummary"></div></div>';
  renderPersonalSummary();
@@ -1204,6 +1208,18 @@ async function persistPersonal(){
   const{error}=await window.ailcafApi.from('employees').update({notes:writeAccountNotes(row&&row.notes,acc)}).eq('id',s.employee.id);
   if(error)throw error;
  }
+}
+async function savePersonalObjectives(){
+ const s=personalSession;if(!s)return;
+ const month=s.month;
+ s.objectives=s.objectives||{};const obj=Object.assign({},s.objectives[month]||{});
+ ['utility','eu','card','persUtility','persEu','persCard'].forEach(k=>{const el=document.getElementById('pobj_'+k);if(el)obj[k]=Number(el.value)||0});
+ s.objectives[month]=obj;
+ let msg='✓ Obiettivi salvati. Dashboard aggiornata.';
+ try{await persistPersonal()}
+ catch(err){msg='Salvati su questo telefono, sincronizzazione non riuscita: '+(err.message||err)}
+ s.view='dashboard';renderPersonalDashboard(document.getElementById('personalDash'));
+ const st=document.getElementById('pdStatus');if(st)st.textContent=msg;
 }
 async function savePersonalDay(){
  const s=personalSession;if(!s)return;
@@ -1668,7 +1684,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "contatori-rete-include-personale"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "obiettivi-vuoti-scelti-dashboard"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
