@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template_string, jsonify
+from flask import Flask, render_template_string, jsonify, request
 
 app = Flask(__name__)
 
@@ -343,7 +343,7 @@ function options(id){document.getElementById(id).innerHTML='<option value="">Sel
 function syncAreaFromRole(){let role=document.getElementById('eRole').value;let central=['Operatore telefonico','Supervisore','Segretaria','Centralinista','Operatore Call Center','Responsabile Centralino','Addetto Back Office','Responsabile Back Office','HR','Amministrazione','Dipendente Ufficio'];document.getElementById('eArea').value=central.includes(role)?'Dipendente Ufficio':role==='Dipendente CAF'?'Dipendente CAF':(role?'Rete Vendita':'')}
 function toggleEmployeeDuration(){let fixed=eDurationType.value==='Determinato';employeeMonthsField.style.display=fixed?'block':'none';eMonths.required=fixed;if(!fixed){eMonths.value='';eEnd.value=''}}
 function updateEmployeeEndDate(){let start=eStart.value;let months=parseInt(eMonths.value,10);if(eDurationType.value!=='Determinato'||!start||!months||months<1){eEnd.value='';return}let d=new Date(start+'T12:00:00');let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));eEnd.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;ensureOfficeOption(e.office||'');for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eAddress:e.address,eCivic:e.civic,eCap:e.cap,eCity:e.city,eProvince:e.province,eOffice:e.office,eOfficePhone:e.officePhone,eOfficeEmail:e.officeEmail,eOfficeAddress:e.officeAddress,eArea:e.area,eRole:e.role,eAccess:e.access,eStart:e.start,eContractType:e.contractType,eDurationType:e.durationType,eMonths:e.months,eEnd:e.end,eLevel:e.level,eRal:e.ral,eDailyHours:e.dailyHours,eHours:e.hours,eStatus:e.status,eNotes:e.notes,eId:e.id}))document.getElementById(k).value=v||'';fillOfficeContacts(false)}toggleEmployeeDuration();updateEmployeeEndDate();openModal('employeeModal')}
+function openEmployee(id){document.getElementById('employeeForm').reset();document.getElementById('eId').value='';document.getElementById('employeeModalTitle').textContent=id?'Modifica dipendente':'Nuovo dipendente';if(id){let e=db.employees.find(x=>x.id===id);if(!e)return;ensureOfficeOption(e.office||'');for(let [k,v] of Object.entries({eName:e.name,eSurname:e.surname,eTax:e.tax,eEmail:e.email,ePhone:e.phone,eAddress:e.address,eCivic:e.civic,eCap:e.cap,eCity:e.city,eProvince:e.province,eOffice:e.office,eOfficePhone:e.officePhone,eOfficeEmail:e.officeEmail,eOfficeAddress:e.officeAddress,eArea:e.area,eRole:e.role,eAccess:e.access,eStart:e.start,eContractType:e.contractType,eDurationType:e.durationType,eMonths:e.months,eEnd:e.end,eLevel:e.level,eRal:e.ral,eDailyHours:e.dailyHours,eHours:e.hours,eStatus:e.status,eNotes:parseAccountNotes(e.notes).text,eId:e.id}))document.getElementById(k).value=v||'';fillOfficeContacts(false)}toggleEmployeeDuration();updateEmployeeEndDate();openModal('employeeModal')}
 function toggleContractDuration(){let fixed=document.getElementById('cDurationType').value==='Determinato';let field=document.getElementById('contractMonthsField');let months=document.getElementById('cMonths');field.style.display=fixed?'block':'none';months.required=fixed;if(!fixed){months.value='';document.getElementById('cEnd').value=''}}
 function updateContractEndDate(){let start=document.getElementById('cStart').value;let months=parseInt(document.getElementById('cMonths').value,10);if(document.getElementById('cDurationType').value!=='Determinato'||!start||!months||months<1){document.getElementById('cEnd').value='';return}let d=new Date(start+'T12:00:00');let day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);let last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));document.getElementById('cEnd').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function openContract(){if(!db.employees.length){alert('Inserisci prima un dipendente.');return}options('cEmployee');document.getElementById('contractForm').reset();openModal('contractModal')}
@@ -378,7 +378,7 @@ function calculatePayroll(){
  const rows=[['Ruolo / CCNL',role+' · '+ccnl],['Ore contratto mese',contractHours+' h ('+daily+' h × '+days+' giorni)'],['Ore lavorate mese',worked+' h'],['Ferie mese',ferie+' h · '+money(ferie*hourly)+' (retribuite, incluse nel lordo)'],['Permessi mese',permessi+' h · '+money(permessi*hourly)+' (inclusi nel lordo)'],['Paga oraria lorda',money(hourly)],['Lordo mese',money(grossMonth)],['Contributi dipendente mese','− '+money(emp/months)],['IRPEF stimata mese','− '+money(tax/months)],['Addizionali stimate mese','− '+money(local/months)],['NETTO MESE',money(net/months)],['TFR accantonato mese',money(tfr/months)],['Costo azienda mese',money(cost/12)]];
  const bd=el('pBreakdown');if(bd)bd.innerHTML=rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td style="text-align:right"><b>'+esc(r[1])+'</b></td></tr>').join('');
 }
-document.getElementById('employeeForm').onsubmit=e=>{e.preventDefault();if(eDurationType.value==='Determinato'&&(!eMonths.value||Number(eMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateEmployeeEndDate();let id=document.getElementById('eId').value;let isNew=!id;let obj={id:id||crypto.randomUUID(),name:eName.value.trim(),surname:eSurname.value.trim(),tax:eTax.value,email:eEmail.value.trim(),phone:ePhone.value.trim(),address:eAddress.value,civic:eCivic.value,cap:eCap.value,city:eCity.value,province:eProvince.value,office:eOffice.value,officePhone:eOfficePhone.value.trim(),officeEmail:eOfficeEmail.value.trim(),officeAddress:eOfficeAddress.value,area:eArea.value,role:eRole.value,access:eAccess.value,start:eStart.value,contractType:eContractType.value,durationType:eDurationType.value,months:eDurationType.value==='Determinato'?Number(eMonths.value):null,end:eEnd.value,level:eLevel.value,ral:eRal.value,dailyHours:eDailyHours.value,hours:eHours.value,status:eStatus.value,notes:eNotes.value};let i=db.employees.findIndex(x=>x.id===id);if(i>=0)db.employees[i]=obj;else db.employees.push(obj);closeModal('employeeModal');save()};
+document.getElementById('employeeForm').onsubmit=e=>{e.preventDefault();if(eDurationType.value==='Determinato'&&(!eMonths.value||Number(eMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateEmployeeEndDate();let id=document.getElementById('eId').value;let isNew=!id;let obj={id:id||crypto.randomUUID(),name:eName.value.trim(),surname:eSurname.value.trim(),tax:eTax.value,email:eEmail.value.trim(),phone:ePhone.value.trim(),address:eAddress.value,civic:eCivic.value,cap:eCap.value,city:eCity.value,province:eProvince.value,office:eOffice.value,officePhone:eOfficePhone.value.trim(),officeEmail:eOfficeEmail.value.trim(),officeAddress:eOfficeAddress.value,area:eArea.value,role:eRole.value,access:eAccess.value,start:eStart.value,contractType:eContractType.value,durationType:eDurationType.value,months:eDurationType.value==='Determinato'?Number(eMonths.value):null,end:eEnd.value,level:eLevel.value,ral:eRal.value,dailyHours:eDailyHours.value,hours:eHours.value,status:eStatus.value,notes:writeAccountNotes(eNotes.value,employeeAccount(db.employees.find(x=>x.id===id)||{}))};let i=db.employees.findIndex(x=>x.id===id);if(i>=0)db.employees[i]=obj;else db.employees.push(obj);closeModal('employeeModal');save()};
 document.getElementById('contractForm').onsubmit=e=>{e.preventDefault();if(cDurationType.value==='Determinato'&&(!cMonths.value||Number(cMonths.value)<1)){alert('Inserisci la durata del contratto in mesi.');return}updateContractEndDate();db.contracts.push({id:crypto.randomUUID(),employee:cEmployee.value,type:cType.value,durationType:cDurationType.value,months:cDurationType.value==='Determinato'?Number(cMonths.value):null,level:cLevel.value,start:cStart.value,end:cEnd.value,ral:cRal.value,hours:cHours.value,status:cStatus.value});closeModal('contractModal');save()};
 document.getElementById('leaveForm').onsubmit=e=>{e.preventDefault();db.leaves.push({id:crypto.randomUUID(),employee:lEmployee.value,type:lType.value,status:lStatus.value,from:lFrom.value,to:lTo.value,quantity:lQuantity.value,notes:lNotes.value,created:new Date().toISOString()});closeModal('leaveModal');save()};
 document.getElementById('documentForm').onsubmit=async e=>{e.preventDefault();const file=document.getElementById('dFile').files[0];let fileData=null,fileName='';if(file){if(file.size>1500000){alert('File troppo grande: massimo 1,5 MB in questa versione.');return}fileData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});fileName=file.name}db.documents.push({id:crypto.randomUUID(),employee:dEmployee.value,type:dType.value,date:dDate.value,name:dName.value,notes:dNotes.value,fileData,fileName});closeModal('documentModal');save()};
@@ -386,7 +386,7 @@ function del(arr,id,label){if(confirm('Eliminare '+label+'?')){db[arr]=db[arr].f
 function status(s){let cl=s==='Attivo'||s==='Approvata'?'green':s==='In attesa'||s==='In prova'||s==='In scadenza'?'orange':s==='Rifiutata'||s==='Cessato'?'red':'';return '<span class="pill '+cl+'">'+esc(s)+'</span>'}
 function renderEmployees(){let q=(document.getElementById('employeeSearch')?.value||'').toLowerCase();let rows=db.employees.filter(e=>{const oc=officeContactsFor(e);return (e.name+' '+e.surname+' '+e.area+' '+e.role+' '+e.access+' '+e.office+' '+(e.phone||'')+' '+(e.email||'')+' '+oc.phone+' '+oc.email).toLowerCase().includes(q)}).sort((a,b)=>{const ia=ROLE_ORDER.indexOf(a.role),ib=ROLE_ORDER.indexOf(b.role);return (ia<0?99:ia)-(ib<0?99:ib)||(a.surname+a.name).localeCompare(b.surname+b.name,'it')});
  const contact=(v,type)=>v?'<a class="contact-link" href="'+type+':'+esc(String(v).replace(/\s/g,''))+'">'+esc(v)+'</a>':'<span class="note">da inserire</span>';
- document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Cellulare / Email</th><th>Ruolo</th><th>Ufficio di competenza</th><th>Contatti ufficio</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>{const oc=officeContactsFor(e);return '<tr><td><b>'+esc(e.surname+' '+e.name)+'</b><br><span class="note">'+esc(e.area||'Rete Vendita')+' · '+esc(e.access||'Dipendente')+'</span></td><td>'+contact(e.phone,'tel')+'<br>'+contact(e.email,'mailto')+'</td><td>'+esc(e.role)+'</td><td><b>'+esc(e.office||'Da assegnare')+'</b>'+(oc.address?'<br><span class="note">'+esc(oc.address)+'</span>':'')+'</td><td>'+contact(oc.phone,'tel')+'<br>'+contact(oc.email,'mailto')+'</td><td>'+status(e.status)+'</td><td><div class="actions"><button class="btn light small" onclick="openEmployee(&quot;'+e.id+'&quot;)">Modifica</button><button class="btn danger small" onclick="del(&quot;employees&quot;,&quot;'+e.id+'&quot;,&quot;dipendente&quot;)">Elimina</button></div></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
+ document.getElementById('employeeTable').innerHTML=rows.length?'<table><thead><tr><th>Nome e cognome</th><th>Cellulare / Email</th><th>Ruolo</th><th>Ufficio di competenza</th><th>Contatti ufficio</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+rows.map(e=>{const oc=officeContactsFor(e);return '<tr><td><b>'+esc(e.surname+' '+e.name)+'</b><br><span class="note">'+esc(e.area||'Rete Vendita')+' · '+esc(e.access||'Dipendente')+'</span></td><td>'+contact(e.phone,'tel')+'<br>'+contact(e.email,'mailto')+'</td><td>'+esc(e.role)+'</td><td><b>'+esc(e.office||'Da assegnare')+'</b>'+(oc.address?'<br><span class="note">'+esc(oc.address)+'</span>':'')+'</td><td>'+contact(oc.phone,'tel')+'<br>'+contact(oc.email,'mailto')+'</td><td>'+status(e.status)+'</td><td><div class="actions"><button class="btn light small" onclick="openEmployee(&quot;'+e.id+'&quot;)">Modifica</button>'+(ROLE_ORDER.includes(e.role)?'<button class="btn orange small" onclick="sendCredentials(&quot;'+e.id+'&quot;)">Invia credenziali</button>':'')+'<button class="btn danger small" onclick="del(&quot;employees&quot;,&quot;'+e.id+'&quot;,&quot;dipendente&quot;)">Elimina</button></div></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">Nessun dipendente trovato. Usa “Aggiungi dipendente” per iniziare.</div>'}
 function renderContracts(){let el=document.getElementById('contractTable');el.innerHTML=db.contracts.length?'<table><thead><tr><th>Dipendente</th><th>Tipologia</th><th>Inquadramento</th><th>Inizio / Fine</th><th>RAL</th><th>Stato</th><th></th></tr></thead><tbody>'+db.contracts.map(c=>'<tr><td>'+esc(empName(c.employee))+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.level)+'</td><td>'+esc(c.start)+' / '+esc(c.end)+'</td><td>'+ (c.ral?'€ '+esc(c.ral):'—')+'</td><td>'+status(c.status)+'</td><td><button class="btn danger small" onclick="del(&quot;contracts&quot;,&quot;'+c.id+'&quot;,&quot;contratto&quot;)">Elimina</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessun contratto registrato.</div>'}
 function renderLeaves(){let el=document.getElementById('leaveTable');el.innerHTML=db.leaves.length?'<table><thead><tr><th>Dipendente</th><th>Tipo</th><th>Periodo</th><th>Quantità</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>'+db.leaves.map(l=>'<tr><td>'+esc(empName(l.employee))+'</td><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+esc(l.quantity)+'</td><td>'+status(l.status)+'</td><td><div class="actions"><button class="btn light small" onclick="setLeave(&quot;'+l.id+'&quot;,&quot;Approvata&quot;)">Approva</button><button class="btn light small" onclick="setLeave(&quot;'+l.id+'&quot;,&quot;Rifiutata&quot;)">Rifiuta</button><button class="btn danger small" onclick="del(&quot;leaves&quot;,&quot;'+l.id+'&quot;,&quot;richiesta&quot;)">Elimina</button></div></td></tr>').join('')+'</tbody></table>':'<div class="empty">Nessuna richiesta registrata.</div>'}
 function setLeave(id,s){let l=db.leaves.find(x=>x.id===id);if(l){l.status=s;save()}}
@@ -458,7 +458,7 @@ function loadDeptEmployee(){
  const ogp=document.getElementById('objGroupPers');if(ogp)ogp.style.display=isLocal?'':'none';
  const ogr=document.getElementById('objGroupRete');if(ogr)ogr.style.display=isLocal?'':'none';
  if(e){const p=document.getElementById('pEmployee');if(p){p.value=e.id;loadPayrollEmployee();}}
- loadObjectives();calcRete();renderDeptHours();
+ loadObjectives();fillSimulatorFromProduction(e);calcRete();renderDeptHours();
 }
 //CALC_START
 // Obiettivi del mese scelti da Damiano (campi Obiettivo). Se il campo è vuoto valgono questi di partenza.
@@ -909,6 +909,8 @@ function renderCalendar(){
 }
 function renderPersonal(){
  let id=document.getElementById('personalEmployee').value,el=document.getElementById('personalContent');
+ const _pe=db.employees.find(x=>x.id===id);
+ if(_pe&&ROLE_ORDER.includes(_pe.role)){startPersonalSession({id:_pe.id,name:_pe.name,surname:_pe.surname,role:_pe.role,office:_pe.office},employeeAccount(_pe),null);el.innerHTML='<div id="personalDash"></div>';renderPersonalDashboard(document.getElementById('personalDash'));return}
  if(!id){el.innerHTML='<div class="empty">Seleziona un dipendente per visualizzare la sua area personale.</div>';return}
  let e=db.employees.find(x=>x.id===id),leaves=db.leaves.filter(x=>x.employee===id);
  el.innerHTML='<div class="personal-card"><h3>'+esc(e.name+' '+e.surname)+'</h3><p class="note">'+esc(e.role)+' · '+esc(e.office||'Sede non indicata')+'</p><p><b>Contratto:</b> '+esc(e.contractType||'Non indicato')+' · <b>Stato:</b> '+esc(e.status||'')+'</p><button class="btn orange" onclick="openPersonalRequest()">+ Invia richiesta</button></div><div class="personal-card"><h3>Le mie richieste</h3>'+(leaves.length?'<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Periodo</th><th>Quantità</th><th>Stato</th></tr></thead><tbody>'+leaves.map(l=>'<tr><td>'+esc(l.type)+'</td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+esc(l.quantity)+'</td><td>'+status(l.status)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note">Non hai ancora inviato richieste.</p>')+'</div>';
@@ -924,6 +926,199 @@ document.getElementById('deptMonth').value=new Date().toISOString().slice(0,7);
 document.getElementById('deptMonth').addEventListener('change',renderDeptHours);
 document.getElementById('dhDate').value=new Date().toISOString().slice(0,10);
 document.getElementById('deptHoursForm').onsubmit=e=>{e.preventDefault();const id=document.getElementById('deptEmployee').value;if(!id){alert('Seleziona prima il nome.');return}db.attendance.push({id:crypto.randomUUID(),employee:id,date:document.getElementById('dhDate').value,type:document.getElementById('dhType').value,hours:Number(document.getElementById('dhHours').value)});localStorage.setItem(KEY,JSON.stringify(db));renderAll();renderDeptHours();};
+
+// ===== Account personali Rete: credenziali, produzione giornaliera, stipendio man mano =====
+// Dati account+produzione salvati nelle note anagrafica Supabase con marcatore, testo note preservato.
+const ACCOUNT_MARKER='[[AILCAF_ACCOUNT]]';
+function parseAccountNotes(notes){
+ const s=String(notes||'');const i=s.indexOf(ACCOUNT_MARKER);
+ if(i<0)return{text:s.trim(),account:null};
+ let account=null;try{account=JSON.parse(s.slice(i+ACCOUNT_MARKER.length))}catch(e){}
+ return{text:s.slice(0,i).trim(),account};
+}
+function writeAccountNotes(notes,account){
+ const{text}=parseAccountNotes(notes);
+ return (text?text+'\n':'')+ACCOUNT_MARKER+JSON.stringify(account||{});
+}
+function employeeAccount(e){return parseAccountNotes(e&&e.notes).account||{}}
+async function sha256Hex(text){
+ const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function slugUsername(e){
+ const base=(e.name+'.'+e.surname).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9.]+/g,'.').replace(/^\.+|\.+$/g,'');
+ let u=base||'agente',n=2;
+ const taken=new Set(db.employees.filter(x=>x.id!==e.id).map(x=>employeeAccount(x).username).filter(Boolean));
+ while(taken.has(u))u=base+(n++);
+ return u;
+}
+function generatePassword(){
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+ const rnd=new Uint8Array(10);crypto.getRandomValues(rnd);
+ return [...rnd].map(b=>chars[b%chars.length]).join('');
+}
+async function sendCredentials(id){
+ const e=db.employees.find(x=>x.id===id);if(!e)return;
+ if(!ROLE_ORDER.includes(e.role)){alert('Account personale disponibile per Family, Local, Regional e Direttori.');return}
+ const existing=employeeAccount(e);
+ if(existing.username&&!confirm('Rigenerare le credenziali di '+e.name+' '+e.surname+'? La vecchia password smetterà di funzionare.'))return;
+ const username=existing.username||slugUsername(e);
+ const password=generatePassword();
+ const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ const hash=await sha256Hex(salt+':'+password);
+ const account=Object.assign({},existing,{username,salt,hash,production:existing.production||{},objectives:existing.objectives||{}});
+ e.notes=writeAccountNotes(e.notes,account);
+ save();
+ const link=location.origin+'/';
+ const msg='Ciao '+e.name+', ecco le tue credenziali AILCAF.\nLink: '+link+'\nUsername: '+username+'\nPassword: '+password+'\nEntra ogni giorno e inserisci contratti, Extra Utility e Card fatti: lo stipendio si aggiorna da solo.';
+ let box=document.getElementById('credentialsBox');
+ if(!box){box=document.createElement('div');box.id='credentialsBox';box.className='panel';document.getElementById('employees').prepend(box)}
+ const phone=String(e.phone||'').replace(/\D/g,'');
+ box.innerHTML='<div class="panel-head"><h3>Credenziali '+esc(e.name+' '+e.surname)+'</h3><button class="btn light small" onclick="document.getElementById(\'credentialsBox\').remove()">Chiudi</button></div>'
+  +'<p class="note">Username e password generati e salvati. Invia il messaggio all\'agente: la password non sarà più visibile.</p>'
+  +'<textarea id="credentialsMsg" rows="6" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px">'+esc(msg)+'</textarea>'
+  +'<div class="actions" style="margin-top:10px"><button class="btn orange" onclick="navigator.clipboard.writeText(document.getElementById(\'credentialsMsg\').value).then(()=>alert(\'Messaggio copiato\'))">Copia messaggio</button>'
+  +(phone?'<a class="btn light" target="_blank" rel="noopener" href="https://wa.me/'+(phone.startsWith('39')?phone:'39'+phone)+'?text='+encodeURIComponent(msg)+'">Invia WhatsApp</a>':'')
+  +(e.email?'<a class="btn light" href="mailto:'+esc(e.email)+'?subject='+encodeURIComponent('Credenziali AILCAF')+'&body='+encodeURIComponent(msg)+'">Invia email</a>':'')
+  +'</div>';
+ box.scrollIntoView({behavior:'smooth'});
+}
+let personalSession=null;
+function prodFieldsForRole(role){
+ const rep=repartiForRole(role);const fields=[];
+ if(role==='Local Manager'){
+  fields.push({group:'Personale',key:'persCtr',label:'Utility · Contratti gettonati'});
+  fields.push({group:'Personale',key:'persEu',label:'Extra Utility · Prodotti'});
+  fields.push({group:'Personale',key:'persCard',label:'Card · Totale'});
+  fields.push({group:'Rete',key:'ctr',label:'Utility · Contratti gettonati'});
+  fields.push({group:'Rete',key:'eu',label:'Extra Utility · Prodotti'});
+  fields.push({group:'Rete',key:'cardSilver',label:'Card Silver'},{group:'Rete',key:'cardGold',label:'Card Gold'},{group:'Rete',key:'cardPlatinum',label:'Card Platinum'},{group:'Rete',key:'cardBusiness',label:'Card Business'});
+  return fields;
+ }
+ if(rep.Utility)fields.push({group:'',key:'ctr',label:'Utility · Contratti gettonati'});
+ if(rep['Extra Utility'])fields.push({group:'',key:'eu',label:'Extra Utility · Prodotti'});
+ if(rep.Card)fields.push({group:'',key:'cardSilver',label:'Card Silver'},{group:'',key:'cardGold',label:'Card Gold'},{group:'',key:'cardPlatinum',label:'Card Platinum'},{group:'',key:'cardBusiness',label:'Card Business'});
+ return fields;
+}
+function monthTotals(production,month){
+ const t={ctr:0,gettoni:0,eu:0,cardSilver:0,cardGold:0,cardPlatinum:0,cardBusiness:0,persGettoni:0,persEu:0,persCard:0};
+ Object.entries(production||{}).forEach(([date,en])=>{
+  if(!date.startsWith(month))return;
+  t.ctr+=+en.ctr||0;t.eu+=+en.eu||0;t.cardSilver+=+en.cardSilver||0;t.cardGold+=+en.cardGold||0;
+  t.cardPlatinum+=+en.cardPlatinum||0;t.cardBusiness+=+en.cardBusiness||0;
+  t.persGettoni+=+en.persCtr||0;t.persEu+=+en.persEu||0;t.persCard+=+en.persCard||0;
+ });
+ t.gettoni=t.ctr;return t;
+}
+function personalObjectives(role,month){
+ const saved=(personalSession.objectives||{})[month]||{};
+ const d=objectivesFor(role,{});
+ const pick=(k)=>saved[k]>0?saved[k]:(d[k]||'');
+ return{utility:pick('utility'),eu:pick('eu'),card:pick('card'),persUtility:pick('persUtility'),persEu:pick('persEu'),persCard:pick('persCard')};
+}
+function renderPersonalDashboard(el){
+ const s=personalSession;if(!s||!el)return;
+ const today=dateKey(new Date());const month=s.month||today.slice(0,7);s.month=month;
+ const date=s.date||today;s.date=date;
+ const entry=(s.production||{})[date]||{};
+ const fields=prodFieldsForRole(s.employee.role);
+ const obj=personalObjectives(s.employee.role,month);
+ const showObj=['Family Advisor','Local Manager','Regional Manager','Dipendente CAF'].includes(s.employee.role);
+ const objFields=s.employee.role==='Local Manager'
+  ?[['persUtility','Obiettivo Utility personale'],['persEu','Obiettivo Extra Utility personale'],['persCard','Obiettivo Card personale'],['utility','Obiettivo Utility rete'],['eu','Obiettivo Extra Utility rete'],['card','Obiettivo Card rete']]
+  :[['utility','Obiettivo Utility'],['eu','Obiettivo Extra Utility'],['card','Obiettivo Card']];
+ const hasUffici=['Direttore Commerciale Utility (DC Utility)','Direttore Sviluppo CAF (DS CAF)','Direttore Commerciale CAF (DC CAF)'].includes(s.employee.role)||s.employee.role.includes('Extra Utility');
+ const hasVar=['Direttore Sviluppo Rete (DS Rete)','Regional Manager'].includes(s.employee.role);
+ let lastGroup=null;
+ const fieldHtml=fields.map(f=>{
+  const head=f.group&&f.group!==lastGroup?'<div class="local-part-head" style="margin-top:12px"><span style="font-size:15px;font-weight:900;text-transform:uppercase">'+esc(f.group)+'</span></div>':'';
+  lastGroup=f.group;
+  return head+'<div class="field"><label>'+esc(f.label)+'</label><input id="pd_'+f.key+'" type="number" min="0" step="1" placeholder="0" value="'+(entry[f.key]||'')+'"></div>';
+ }).join('');
+ el.innerHTML='<div class="personal-card"><h3>'+esc(s.employee.name+' '+s.employee.surname)+'</h3>'
+  +'<p class="note">'+esc(s.employee.role)+(s.employee.office?' · '+esc(s.employee.office):'')+'</p>'
+  +'<div class="form-grid"><div class="field"><label>Mese</label><input id="pdMonth" type="month" value="'+month+'" onchange="personalSession.month=this.value;personalSession.date=this.value+\'-01\';renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div>'
+  +'<div class="field"><label>Giorno</label><input id="pdDate" type="date" value="'+date+'" onchange="personalSession.date=this.value;personalSession.month=this.value.slice(0,7);renderPersonalDashboard(document.getElementById(\'personalDash\'))"></div></div>'
+  +(showObj?'<h4 style="margin:14px 0 6px">🎯 Obiettivi del mese</h4><div class="form-grid">'+objFields.map(([k,l])=>'<div class="field"><label>'+l+'</label><input id="pobj_'+k+'" type="number" min="0" step="1" placeholder="Obiettivo" value="'+(obj[k]||'')+'"></div>').join('')+'</div>':'')
+  +'<h4 style="margin:14px 0 6px">Fatti del giorno</h4><div class="form-grid">'+fieldHtml
+  +(hasUffici?'<div class="field"><label>Uffici a obiettivo (mese)</label><input id="pd_ufficiObj" type="number" min="0" step="1" placeholder="0" value="'+(((s.objectives||{})[month]||{}).ufficiObj||'')+'"></div>':'')
+  +(hasVar?'<div class="field"><label>Bonus variabile € (mese)</label><input id="pd_bonusVar" type="number" min="0" step="50" placeholder="0" value="'+(((s.objectives||{})[month]||{}).bonusVar||'')+'"></div>':'')
+  +'</div><div class="actions" style="margin-top:12px"><button class="btn orange" onclick="savePersonalDay()">Salva giornata</button></div>'
+  +'<p class="note" id="pdStatus"></p>'
+  +'<div id="pdSummary"></div></div>';
+ renderPersonalSummary();
+}
+function renderPersonalSummary(){
+ const s=personalSession,el=document.getElementById('pdSummary');if(!s||!el)return;
+ const month=s.month;const totals=monthTotals(s.production,month);
+ const objSaved=(s.objectives||{})[month]||{};
+ const inp=Object.assign({},totals,{ufficiObj:+objSaved.ufficiObj||0,bonusVar:+objSaved.bonusVar||0,obj:personalObjectives(s.employee.role,month)});
+ const r=computeRete(s.employee.role,inp,db.commissions);
+ const days=Object.entries(s.production||{}).filter(([d])=>d.startsWith(month)).sort();
+ const dayText=en=>prodFieldsForRole(s.employee.role).filter(f=>+en[f.key]>0).map(f=>f.label.split('·').pop().trim()+' '+(+en[f.key])).join(' · ')||'—';
+ el.innerHTML='<div class="card" style="margin-top:14px;text-align:center"><div class="kpi-label">Stipendio del mese finora</div><div class="kpi" style="font-size:38px">'+money(r.total)+'</div>'
+  +'<div class="kpi-note">Utility '+totals.ctr+' · Extra Utility '+totals.eu+' · Card '+r.cardTot+(s.employee.role==='Local Manager'?' · Personale '+totals.persGettoni+'/'+totals.persEu+'/'+totals.persCard:'')+'</div></div>'
+  +'<h4 style="margin:16px 0 6px">Riepilogo provvigioni</h4><div class="table-wrap"><table><tbody>'
+  +r.rows.filter(([l,a])=>a===null||a!==0).map(([l,a])=>a===null?'<tr class="sim-sep"><th colspan="2">'+esc(l)+'</th></tr>':'<tr'+(l.startsWith('Subtotale')?' class="sim-subtotal"':'')+'><th>'+esc(l)+'</th><td style="text-align:right"><b>'+money(a)+'</b></td></tr>').join('')
+  +'<tr><th>TOTALE</th><td style="text-align:right"><b>'+money(r.total)+'</b></td></tr></tbody></table></div>'
+  +'<h4 style="margin:16px 0 6px">Giornate inserite</h4>'
+  +(days.length?'<div class="table-wrap"><table><tbody>'+days.map(([d,en])=>'<tr><td><b>'+esc(d.split('-').reverse().join('/'))+'</b></td><td>'+esc(dayText(en))+'</td><td style="text-align:right"><button class="btn light small" onclick="personalSession.date=\''+d+'\';renderPersonalDashboard(document.getElementById(\'personalDash\'))">Modifica</button></td></tr>').join('')+'</tbody></table></div>':'<p class="note">Nessuna giornata inserita questo mese.</p>');
+}
+async function persistPersonal(){
+ const s=personalSession;
+ try{localStorage.setItem('ailcaf_personal_'+s.employee.id,JSON.stringify({production:s.production,objectives:s.objectives}))}catch(e){}
+ if(s.creds){
+  const res=await fetch('/api/personal/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:s.creds.username,password:s.creds.password,production:s.production,objectives:s.objectives})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||'Salvataggio non riuscito');
+  return;
+ }
+ const e=db.employees.find(x=>x.id===s.employee.id);
+ if(e){const acc=Object.assign({},employeeAccount(e),{production:s.production,objectives:s.objectives});e.notes=writeAccountNotes(e.notes,acc);save();return}
+ if(window.ailcafApi){
+  const{data:row}=await window.ailcafApi.from('employees').select('notes').eq('id',s.employee.id).maybeSingle();
+  const acc=Object.assign({},parseAccountNotes(row&&row.notes).account||{},{production:s.production,objectives:s.objectives});
+  const{error}=await window.ailcafApi.from('employees').update({notes:writeAccountNotes(row&&row.notes,acc)}).eq('id',s.employee.id);
+  if(error)throw error;
+ }
+}
+async function savePersonalDay(){
+ const s=personalSession;if(!s)return;
+ const date=document.getElementById('pdDate').value||dateKey(new Date());
+ const month=date.slice(0,7);s.date=date;s.month=month;
+ const entry={};
+ prodFieldsForRole(s.employee.role).forEach(f=>{const v=Number(document.getElementById('pd_'+f.key)?.value)||0;if(v>0)entry[f.key]=v});
+ s.production=s.production||{};
+ if(Object.keys(entry).length)s.production[date]=entry;else delete s.production[date];
+ s.objectives=s.objectives||{};const obj=Object.assign({},s.objectives[month]||{});
+ ['utility','eu','card','persUtility','persEu','persCard'].forEach(k=>{const el=document.getElementById('pobj_'+k);if(el)obj[k]=Number(el.value)||0});
+ const uff=document.getElementById('pd_ufficiObj');if(uff)obj.ufficiObj=Number(uff.value)||0;
+ const bv=document.getElementById('pd_bonusVar');if(bv)obj.bonusVar=Number(bv.value)||0;
+ s.objectives[month]=obj;
+ const status=document.getElementById('pdStatus');if(status)status.textContent='Salvataggio…';
+ try{await persistPersonal();if(status)status.textContent='✓ Giornata salvata. Totale aggiornato.'}
+ catch(err){if(status)status.textContent='Salvata su questo telefono, sincronizzazione non riuscita: '+(err.message||err)}
+ renderPersonalSummary();
+}
+function startPersonalSession(employee,account,creds){
+ let production=(account&&account.production)||{},objectives=(account&&account.objectives)||{};
+ try{const local=JSON.parse(localStorage.getItem('ailcaf_personal_'+employee.id)||'null');
+  if(local&&!Object.keys(production).length){production=local.production||production;objectives=local.objectives||objectives}}catch(e){}
+ personalSession={employee,production,objectives,creds:creds||null,month:dateKey(new Date()).slice(0,7),date:dateKey(new Date())};
+}
+// Admin: il simulatore si riempie con la produzione del mese dell'agente selezionato.
+function fillSimulatorFromProduction(e){
+ if(!e||!ROLE_ORDER.includes(e.role))return;
+ const acc=employeeAccount(e);const month=document.getElementById('deptMonth')?.value||dateKey(new Date()).slice(0,7);
+ const t=monthTotals(acc.production||{},month);
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||''};
+ set('rCtr',t.ctr);set('rEu',t.eu);set('rCardSilver',t.cardSilver);set('rCardGold',t.cardGold);
+ set('rCardPlatinum',t.cardPlatinum);set('rCardBusiness',t.cardBusiness);
+ set('rPersGettoni',t.persGettoni);set('rPersEu',t.persEu);set('rPersCard',t.persCard);
+ const obj=(acc.objectives||{})[month]||{};
+ set('rUfficiObj',obj.ufficiObj);set('rBonusVar',obj.bonusVar);
+}
+
 renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
 </script>
 
@@ -965,7 +1160,8 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
    const panel=personalSelect.closest(".panel");if(panel)panel.style.display="none";
    document.querySelectorAll("#personalContent .personal-card").forEach(x=>x.remove());
    document.querySelector("#personal .sub").textContent="La tua area personale";
-   document.querySelector("#personalContent").innerHTML='<div class="personal-card"><h3>'+esc(ownEmployee.first_name||"")+' '+esc(ownEmployee.last_name||"")+'</h3><p class="note">'+esc(ownEmployee.job_title||"")+' · '+esc(ownEmployee.site||"")+'</p><p><b>E-mail:</b> '+esc(ownEmployee.email||"")+'</p><p><b>Cellulare:</b> '+esc(ownEmployee.phone||"")+'</p><p><b>Ufficio di competenza:</b> '+esc(ownEmployee.site||"")+'</p><p><b>Contatti ufficio:</b> '+esc([ownEmployee.office_phone||(officeByName(ownEmployee.site||"")||{}).phone,ownEmployee.office_email||(officeByName(ownEmployee.site||"")||{}).email].filter(Boolean).join(' · '))+'</p><p><b>Area:</b> '+esc(ownEmployee.area||"")+'</p><p><b>Contratto:</b> '+esc(ownEmployee.contract_type||"Non indicato")+' · <b>Stato:</b> '+esc(ownEmployee.employment_status||"")+'</p></div><div class="personal-card"><h3>Richieste ferie e permessi</h3><p class="note">La gestione delle richieste sarà attivata quando verrà completata la sincronizzazione sicura delle richieste HR.</p></div>';
+   document.querySelector("#personalContent").innerHTML='<div class="personal-card"><h3>'+esc(ownEmployee.first_name||"")+' '+esc(ownEmployee.last_name||"")+'</h3><p class="note">'+esc(ownEmployee.job_title||"")+' · '+esc(ownEmployee.site||"")+'</p><p><b>E-mail:</b> '+esc(ownEmployee.email||"")+'</p><p><b>Cellulare:</b> '+esc(ownEmployee.phone||"")+'</p><p><b>Ufficio di competenza:</b> '+esc(ownEmployee.site||"")+'</p><p><b>Contatti ufficio:</b> '+esc([ownEmployee.office_phone||(officeByName(ownEmployee.site||"")||{}).phone,ownEmployee.office_email||(officeByName(ownEmployee.site||"")||{}).email].filter(Boolean).join(' · '))+'</p><p><b>Area:</b> '+esc(ownEmployee.area||"")+'</p><p><b>Contratto:</b> '+esc(ownEmployee.contract_type||"Non indicato")+' · <b>Stato:</b> '+esc(ownEmployee.employment_status||"")+'</p></div><div id="personalDash"></div><div class="personal-card"><h3>Richieste ferie e permessi</h3><p class="note">La gestione delle richieste sarà attivata quando verrà completata la sincronizzazione sicura delle richieste HR.</p></div>';
+   if(ROLE_ORDER.includes(ownEmployee.job_title||"")){startPersonalSession({id:ownEmployee.id,name:ownEmployee.first_name||"",surname:ownEmployee.last_name||"",role:ownEmployee.job_title||"",office:ownEmployee.site||""},parseAccountNotes(ownEmployee.notes).account||{},null);renderPersonalDashboard(document.getElementById("personalDash"));}
   }
   // Sincronizzazione iniziale anagrafica: il browser viene migrato solo se il database è vuoto.
   const employeeMapToDb=e=>({
@@ -1069,8 +1265,24 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
   try{
    const api=initClient();
    let identity=document.getElementById("authIdentity").value.trim();
-   if(identity.toLowerCase()==="superadminailcaf") identity="Formazionehomeadvisor@gmail.com";
    const password=document.getElementById("authPassword").value;
+   if(!identity.includes("@")&&identity.toLowerCase()!=="superadminailcaf"){
+    const res=await fetch("/api/personal/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:identity.toLowerCase(),password})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||"Username o password non corrette");
+    startPersonalSession(data.employee,{production:data.production,objectives:data.objectives},{username:identity.toLowerCase(),password});
+    document.querySelectorAll("nav button").forEach(b=>b.style.display=b.dataset.view==="personal"?"":"none");
+    document.querySelectorAll("section.view").forEach(v=>v.style.display=v.id==="personal"?"":"none");
+    document.getElementById("personal").classList.add("active");
+    const selPanel=document.getElementById("personalEmployee")?.closest(".panel");if(selPanel)selPanel.style.display="none";
+    document.querySelector("#personal .sub").textContent="La tua dashboard";
+    document.getElementById("personalContent").innerHTML='<div id="personalDash"></div>';
+    renderPersonalDashboard(document.getElementById("personalDash"));
+    gate.hidden=true;document.body.classList.add("auth-ok");
+    document.getElementById("authUserLabel").textContent=data.employee.name+" "+data.employee.surname+" · "+data.employee.role;
+    return;
+   }
+   if(identity.toLowerCase()==="superadminailcaf") identity="Formazionehomeadvisor@gmail.com";
    const {data,error}=await api.auth.signInWithPassword({email:identity,password});
    if(error) throw error;
    await authorize(data.session);
@@ -1098,9 +1310,120 @@ renderAll();setPayrollDept('Rete Vendita');calculatePayroll();
 def home():
     return render_template_string(HTML)
 
+
+# --- Account personali Rete: login username/password generati in anagrafica ---
+# Credenziali (hash) e produzione giornaliera vivono nelle note Supabase dell'anagrafica.
+import hashlib
+import json as _json
+import urllib.parse
+import urllib.request
+
+_ACCOUNT_MARKER = "[[AILCAF_ACCOUNT]]"
+_SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://shyvmcaanjsmqgcpgwhx.supabase.co").rstrip("/")
+_SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_LFT9s5zcLVA0DHRtr4eVcA_pMzY05kr")
+
+
+def _supabase_request(method, path, payload=None):
+    req = urllib.request.Request(
+        _SUPABASE_URL + "/rest/v1/" + path,
+        method=method,
+        data=_json.dumps(payload).encode() if payload is not None else None,
+        headers={
+            "apikey": _SUPABASE_KEY,
+            "Authorization": "Bearer " + _SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "return=representation",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=20) as res:
+        body = res.read().decode()
+        return _json.loads(body) if body else None
+
+
+def _parse_account(notes):
+    s = str(notes or "")
+    i = s.find(_ACCOUNT_MARKER)
+    if i < 0:
+        return s.strip(), {}
+    try:
+        return s[:i].strip(), _json.loads(s[i + len(_ACCOUNT_MARKER):])
+    except Exception:
+        return s[:i].strip(), {}
+
+
+def _find_personal(username, password):
+    rows = _supabase_request(
+        "GET",
+        "employees?select=id,first_name,last_name,email,phone,site,job_title,notes&limit=1000",
+    ) or []
+    for row in rows:
+        _, account = _parse_account(row.get("notes"))
+        if account.get("username") != username:
+            continue
+        digest = hashlib.sha256((str(account.get("salt", "")) + ":" + password).encode()).hexdigest()
+        if digest != account.get("hash"):
+            return None, None
+        return row, account
+    return None, None
+
+
+@app.post("/api/personal/login")
+def personal_login():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip().lower()
+    password = str(data.get("password", ""))
+    if not username or not password:
+        return jsonify({"error": "Username o password mancanti"}), 400
+    try:
+        row, account = _find_personal(username, password)
+    except Exception:
+        return jsonify({"error": "Servizio non raggiungibile, riprova"}), 502
+    if not row:
+        return jsonify({"error": "Username o password non corrette"}), 401
+    return jsonify({
+        "employee": {
+            "id": row["id"],
+            "name": row.get("first_name") or "",
+            "surname": row.get("last_name") or "",
+            "role": row.get("job_title") or "",
+            "office": row.get("site") or "",
+        },
+        "production": account.get("production") or {},
+        "objectives": account.get("objectives") or {},
+    })
+
+
+@app.post("/api/personal/save")
+def personal_save():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip().lower()
+    password = str(data.get("password", ""))
+    production = data.get("production")
+    objectives = data.get("objectives")
+    if not isinstance(production, dict) or not isinstance(objectives, dict):
+        return jsonify({"error": "Dati non validi"}), 400
+    try:
+        row, account = _find_personal(username, password)
+        if not row:
+            return jsonify({"error": "Username o password non corrette"}), 401
+        text, _ = _parse_account(row.get("notes"))
+        account = dict(account, production=production, objectives=objectives)
+        notes = (text + "\n" if text else "") + _ACCOUNT_MARKER + _json.dumps(account)
+        updated = _supabase_request(
+            "PATCH",
+            "employees?id=eq." + urllib.parse.quote(str(row["id"])),
+            {"notes": notes},
+        )
+    except Exception:
+        return jsonify({"error": "Salvataggio non riuscito, riprova"}), 502
+    if not updated:
+        return jsonify({"error": "Salvataggio non riuscito"}), 502
+    return jsonify({"ok": True})
+
+
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "simulatore-pulito-contratti-gettonati"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "account-personali-credenziali-produzione"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
