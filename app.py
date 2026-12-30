@@ -1395,6 +1395,8 @@ def _parse_account(notes):
         return s[:i].strip(), {}
 
 
+_SEED_PEOPLE = [['Enzo', 'Campagnuolo', 'Presidente (PRES)', 'Direzione / Rete nazionale', '', '', ''], ['Mirko', 'Chiaravalloti', 'Direttore Generale (DG)', 'Direzione / Rete nazionale', 'm.chiaravalloti@ailcaf.ai', '3349708042', ''], ['Stefano', 'Girini', 'Direttore Vendite (DV)', 'Direzione / Rete nazionale', 'direttorevenditesg@gmail.com', '', ''], ['Damiano', 'Pichezzi', 'Direttore Commerciale CAF (DC CAF)', 'Roma Tiburtina', 'd.pichezzi@ailcaf.ai', '3349208042', ''], ['Nicolò', 'Lamberti', 'Direttore Commerciale Extra Utility (DC Extra Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Emanuele', 'Colaiacomo', 'Direttore Sviluppo Extra Utility (DS Extra Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Roberto', 'Partoini', 'Direttore Commerciale Utility (DC Utility)', 'Direzione / Rete nazionale', '', '', ''], ['Carmela', 'Pizza', 'Direttore Sviluppo CAF (DS CAF)', 'Direzione / Rete nazionale', 'c.pizza@ailcaf.ai', '', ''], ['Matteo', 'Cinti', 'Direttore Sviluppo Rete (DS Rete)', 'Direzione / Rete nazionale', '', '', ''], ['Francesca', 'Innocenti', 'Direttrice CAF', 'Direzione / Rete nazionale', 'nicolsrls@libero.it', '', 'Dashboard completa e simulazione busta paga di tutti', 'Admin', 'Dipendente CAF'], ['Samuele', 'Galasso', 'Local Manager', 'Cinisello / Milano1', '', '', ''], ['Ilenia', 'Benatti', 'Local Manager', 'Curno / Bergamo', '', '', ''], ['Damiano', 'Danieli', 'Local Manager', 'Palestrina', '', '', ''], ['Andreas', 'Patrascu', 'Local Manager', 'Narni', '', '', ''], ['Letizia', 'Terzoli', 'Local Manager', 'Viterbo', '', '', ''], ['Simone', 'Baia', 'Local Manager', 'Roma2 Morena', '', '', ''], ['Alessandro', 'Galloni', 'Local Manager', 'Roma Tiburtina', '', '', ''], ['Mirko', 'Mazzoni', 'Local Manager', 'Roma Tiburtina', '', '', ''], ['Cloe', 'Caporello', 'Local Manager', '', '', '', 'Ufficio da assegnare'], ['Davide', 'Iannotta', 'Local Manager', 'Brindisi', '', '', ''], ['Angee', 'Novoa', 'Local Manager', 'Bari', '', '', ''], ['Pasquale', 'Cucinelli', 'Local Manager', 'Pulsano', '', '', ''], ['Patrizia', 'Bertone', 'Local Manager', 'Grottaglie', '', '', ''], ['Giuseppe', 'Ciampi', 'Local Manager', 'Lecce', '', '', ''], ['Salvatore', 'Esposito', 'Local Manager', 'Giugliano', '', '', ''], ['Francesco', 'Calabro', 'Local Manager', 'Corigliano', '', '', ''], ['Oscar', 'Iordache', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Sabrina', 'Nejmi', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Angela', 'Muscio', 'Family Advisor', 'Curno / Bergamo', '', '', 'Responsabile: Ilenia Benatti'], ['Claudio', 'Cappelli', 'Family Advisor', 'Viterbo', '', '', 'Responsabile: Letizia Terzoli'], ['Marco', 'Rinaldi', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Gaetano', 'Ricci', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Carola', 'Ortenzi', 'Family Advisor', 'Roma Tiburtina', '', '', 'Responsabile: Alessandro Galloni'], ['Elisa', 'Gandolfo', 'Family Advisor', 'Palestrina', '', '', 'Responsabile: Damiano Danieli'], ['Michael', 'Corrente', 'Family Advisor', 'Palestrina', '', '', 'Responsabile: Damiano Danieli'], ['Cristian', 'Baia', 'Family Advisor', 'Roma2 Morena', '', '', 'Responsabile: Simone Baia'], ['Matteo', 'Ferrara', 'Family Advisor', 'Lecce', '', '', 'Responsabile: Giuseppe Ciampi'], ['Graziana', 'Linoci', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Pasquale Cucinelli'], ['Angelo', 'Palumbo', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Graziana Linoci'], ['Gaia', 'Loforese', 'Family Advisor', 'Pulsano', '', '', 'Responsabile: Graziana Linoci'], ['Anna', 'Ferraro', 'Family Advisor', 'Giugliano', '', '', 'Responsabile: Salvatore Esposito']]
+
 def _find_personal(username, password):
     # Account test Francesca richiesto da Damiano: funziona anche prima che
     # l'anagrafica venga materializzata dal primo login admin.
@@ -1486,6 +1488,16 @@ def personal_login():
             if viewer_role in top_roles and role in director_roles:
                 return True
             return False
+        if not rows:
+            rows = [{
+                "id": "seed-" + str(i), "first_name": p[0], "last_name": p[1],
+                "email": p[4] if len(p) > 4 else "", "phone": p[5] if len(p) > 5 else "",
+                "site": p[3], "job_title": p[2],
+                "area": "call_center" if (len(p) > 8 and p[8] == "Dipendente Ufficio") else "rete",
+                "access_profile": p[7] if len(p) > 7 else "Dipendente",
+                "contract_type": "", "ral": None, "weekly_hours": None,
+                "notes": "", "employment_status": "attivo",
+            } for i, p in enumerate(_SEED_PEOPLE)]
         employees = []
         for r in rows:
             if not _in_scope(r):
@@ -1539,7 +1551,7 @@ def personal_save():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "app": "AILCAF", "version": "francesca-test-nicolsrls-dashboard-tutto"})
+    return jsonify({"status": "ok", "app": "AILCAF", "version": "francesca-test-dashboard-popolata"})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
